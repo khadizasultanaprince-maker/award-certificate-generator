@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@import url('https://fonts.maateen.me/kalpurush/font.css');
+@import url('https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;600;700;800&family=Hind+Siliguri:wght@400;600;700&family=Noto+Serif+Bengali:wght@400;600;700;800&family=Tiro+Bangla:ital@0;1&display=swap');
+
+.font-kalpurush {
+  font-family: 'Kalpurush', 'Noto Serif Bengali', serif;
+}
+
+.font-serif-bengali {
+  font-family: 'Tiro Bangla', 'Noto Serif Bengali', serif;
+}
+
+.font-sans-bengali {
+  font-family: 'Hind Siliguri', 'Anek Bangla', sans-serif;
+}

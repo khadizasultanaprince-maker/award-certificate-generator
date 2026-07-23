@@ -1,0 +1,35 @@
+export type SketchStyle = 'pencil' | 'charcoal' | 'ink' | 'sepia' | 'original';
+export type BengaliFontStyle = 'kalpurush' | 'classic-serif' | 'modern-sans';
+
+export interface WinnerData {
+  id?: string;
+  name: string;
+  className: string;
+  roll: string;
+  groupOrSubject: string;
+  position: string;
+  eventName: string;
+  institutionName: string;
+  institutionMotto: string;
+  institutionLogoImg?: string;
+  congratulationNote: string;
+  presidentName: string;
+  presidentSignatureImg?: string;
+  principalName: string;
+  principalSignatureImg?: string;
+  sketchStyle: SketchStyle;
+  sketchIntensity?: number;
+  fontStyle?: BengaliFontStyle;
+  originalImage: string;
+  sketchImage?: string;
+  renderedCardDataUrl?: string;
+  createdAt?: string;
+  likes?: number;
+}
+
+export interface SketchOption {
+  id: SketchStyle;
+  name: string;
+  description: string;
+  icon: string;
+}
