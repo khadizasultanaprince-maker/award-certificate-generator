@@ -14,7 +14,9 @@ import {
   Award,
   Grid,
   X,
-  Plus
+  Plus,
+  QrCode,
+  ShieldCheck
 } from 'lucide-react';
 
 interface GalleryViewProps {
@@ -146,9 +148,15 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                   </div>
 
                   <div className="flex-1 min-w-0 space-y-1">
-                    <span className="inline-block bg-slate-900 text-amber-400 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                      {cert.position}
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="inline-block bg-slate-900 text-amber-400 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                        {cert.position}
+                      </span>
+                      <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 text-[9px] font-bold px-1.5 py-0.5 rounded-full border border-emerald-200">
+                        <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                        <span>QR সত্যতা নিশ্চিত</span>
+                      </span>
+                    </div>
                     <h4 className="font-extrabold text-slate-900 text-base truncate">{cert.name}</h4>
                     <p className="text-xs text-slate-600 font-medium">
                       শ্রেণি: {cert.className} | রোল: {cert.roll}

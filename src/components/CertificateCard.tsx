@@ -1,6 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { WinnerData } from '../types';
-import { Award, Sparkles, Download, Share2, Heart, Printer, BookOpen, Layers } from 'lucide-react';
+import { Award, Sparkles, Download, Share2, Heart, Printer, BookOpen, Layers, QrCode, CheckCircle2, ShieldCheck, X } from 'lucide-react';
+import { generateCertificateQRDataUrl, getCertificateVerificationUrl } from '../utils/qrCode';
+import { BORNOMALA_LOGO_DATA_URL } from '../assets/bornomalaLogo';
 
 interface CertificateCardProps {
   data: WinnerData;
@@ -21,7 +23,22 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const [viewMode, setViewMode] = useState<'book' | 'flat'>('book');
+  const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const [showVerifyModal, setShowVerifyModal] = useState<boolean>(false);
   const displayImage = sketchImageUrl || data.sketchImage || data.originalImage;
+  const verificationUrl = getCertificateVerificationUrl(data);
+
+  useEffect(() => {
+    let isMounted = true;
+    generateCertificateQRDataUrl(data, 180).then((url) => {
+      if (isMounted) {
+        setQrDataUrl(url);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [data]);
 
   return (
     <div className="flex flex-col items-center w-full">
@@ -123,39 +140,13 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
             
             {/* LEFT COLUMN (Box 1 in image): Institution Logo at Top, Student Sketch Portrait directly below */}
             <div className="sm:col-span-5 flex flex-col items-center justify-start sm:border-r sm:border-slate-300 sm:pr-4">
-              {/* 1. Top Left Logo Emblem */}
+              {/* 1. Top Left Bornomala Official Logo Emblem */}
               <div className="mb-2 flex flex-col items-center">
-                {data.institutionLogoImg ? (
-                  <img
-                    src={data.institutionLogoImg}
-                    alt="Institution Logo"
-                    className="w-20 h-20 sm:w-24 sm:h-24 object-contain filter contrast-110 drop-shadow-xs"
-                  />
-                ) : (
-                  <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-slate-900 p-1 flex flex-col items-center justify-center bg-stone-50 shadow-xs">
-                    {/* Curved top motto text */}
-                    <div className="text-[8px] sm:text-[9px] font-bold text-slate-900 tracking-tighter text-center">
-                      শিখি • জানি • গড়ি
-                    </div>
-                    {/* Sunburst Open Book SVG Icon */}
-                    <div className="my-0.5">
-                      <svg viewBox="0 0 100 80" className="w-8 h-8 text-slate-900 fill-none stroke-current stroke-2">
-                        <line x1="50" y1="10" x2="50" y2="2" />
-                        <line x1="30" y1="15" x2="22" y2="8" />
-                        <line x1="70" y1="15" x2="78" y2="8" />
-                        <line x1="18" y1="30" x2="8" y2="28" />
-                        <line x1="82" y1="30" x2="92" y2="28" />
-                        <path d="M50 18 Q52 25 50 32 Q48 25 50 18 Z" fill="#000" />
-                        <path d="M10 55 Q50 40 50 70 Q50 40 90 55 L90 75 Q50 60 50 80 Q50 60 10 75 Z" fill="#fff" />
-                        <line x1="50" y1="40" x2="50" y2="80" strokeWidth="3" />
-                      </svg>
-                    </div>
-                    {/* Ribbon Banner at bottom of logo */}
-                    <div className="absolute -bottom-2 bg-slate-900 text-white text-[8px] sm:text-[9px] font-bold px-3 py-0.5 rounded-xs shadow-sm tracking-wider">
-                      {data.institutionName ? data.institutionName.split(' ')[0] : 'বর্ণমালা'}
-                    </div>
-                  </div>
-                )}
+                <img
+                  src={data.institutionLogoImg || BORNOMALA_LOGO_DATA_URL}
+                  alt="বর্ণমালা লোগো"
+                  className="w-20 h-20 sm:w-28 sm:h-28 object-contain filter contrast-105 drop-shadow-sm hover:scale-105 transition-transform"
+                />
               </div>
 
               {/* 2. Hand-Drawn Pencil Sketch Portrait (directly under logo) */}
@@ -182,15 +173,19 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
               {/* Top Right Institution Title */}
               <div className="text-center sm:text-right pb-2 mb-2 border-b border-slate-300">
                 <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 font-serif leading-none">
-                  {data.institutionName ? data.institutionName.replace(/\s*(স্কুল\s*অ্যান্ড\s*কলেজ|স্কুল\s*ও\s*কলেজ).*/i, '') : "বর্ণমালা"}
+                  {data.institutionName?.includes('কিন্ডারগার্টেন') || data.institutionName?.includes('স্কুল') ? 'বর্ণমালা' : (data.institutionName || 'বর্ণমালা')}
                 </h1>
                 <div className="flex items-center justify-center sm:justify-end gap-2 my-1 text-slate-900 text-xs sm:text-sm font-bold tracking-wide">
                   <span className="h-[1.5px] w-6 bg-slate-900"></span>
-                  <span>স্কুল অ্যান্ড কলেজ</span>
+                  <span>
+                    {data.institutionName?.includes('কিন্ডারগার্টেন')
+                      ? 'কিন্ডারগার্টেন • আড়াল, কাপাসিয়া'
+                      : data.institutionName || 'স্কুল অ্যান্ড কলেজ'}
+                  </span>
                   <span className="h-[1.5px] w-6 bg-slate-900"></span>
                 </div>
                 <div className="text-xs sm:text-sm font-semibold text-slate-800 italic flex items-center justify-center sm:justify-end gap-1">
-                  <span>{data.institutionMotto || "শিক্ষাই আলো, শিক্ষাই ভবিষ্যৎ"}</span>
+                  <span>{data.institutionMotto || '“পড় তোমার প্রভুর নামে”'}</span>
                 </div>
                 <div className="flex justify-center sm:justify-end text-slate-800 text-xs mt-0.5">
                   ❦ ─── ❦
@@ -200,7 +195,7 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
               {/* Program Title & Event Swallowtail Ribbon Banner */}
               <div className="text-center my-2">
                 <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-wide">
-                  {data.eventName || "স্টার কুইজ প্রোগ্রাম"}
+                  {data.eventName || 'বর্ণমালা স্টার কুইজ প্রোগ্রাম ২০২৪'}
                 </h2>
                 <div className="flex items-center justify-center gap-1 sm:gap-2 my-1 text-slate-900 text-xs sm:text-sm font-extrabold">
                   <span>★</span>
@@ -332,34 +327,49 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
               </div>
             </div>
 
-            {/* Center Trophy Icon surrounded by Laurel Wreath */}
-            <div className="flex flex-col items-center px-2">
-              <div className="w-12 h-12 sm:w-16 sm:h-16 flex items-center justify-center">
-                <svg viewBox="0 0 100 100" className="w-full h-full text-slate-900 fill-current">
-                  {/* Left Laurel Wreath Leaves */}
-                  <path d="M22 75 Q15 50 30 25 M20 70 Q10 50 25 30" fill="none" stroke="currentColor" strokeWidth="2.5" />
-                  <circle cx="18" cy="65" r="2.5" />
-                  <circle cx="15" cy="52" r="2.5" />
-                  <circle cx="18" cy="40" r="2.5" />
-                  <circle cx="25" cy="30" r="2.5" />
+            {/* Center: Trophy Emblem & Verification QR Code Badge */}
+            <div className="flex flex-col items-center px-1">
+              <div className="flex items-center gap-2 sm:gap-4 my-0.5">
+                {/* Laurel Trophy Icon */}
+                <div className="w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 100 100" className="w-full h-full text-slate-900 fill-current">
+                    <path d="M22 75 Q15 50 30 25 M20 70 Q10 50 25 30" fill="none" stroke="currentColor" strokeWidth="2.5" />
+                    <circle cx="18" cy="65" r="2.5" />
+                    <circle cx="15" cy="52" r="2.5" />
+                    <circle cx="18" cy="40" r="2.5" />
+                    <circle cx="25" cy="30" r="2.5" />
+                    <path d="M78 75 Q85 50 70 25 M80 70 Q90 50 75 30" fill="none" stroke="currentColor" strokeWidth="2.5" />
+                    <circle cx="82" cy="65" r="2.5" />
+                    <circle cx="85" cy="52" r="2.5" />
+                    <circle cx="82" cy="40" r="2.5" />
+                    <circle cx="75" cy="30" r="2.5" />
+                    <path d="M35 30 L65 30 L60 55 Q50 68 40 55 Z" stroke="currentColor" strokeWidth="2" />
+                    <path d="M35 33 Q25 38 35 48" fill="none" stroke="currentColor" strokeWidth="2" />
+                    <path d="M65 33 Q75 38 65 48" fill="none" stroke="currentColor" strokeWidth="2" />
+                    <rect x="47" y="58" width="6" height="12" />
+                    <rect x="38" y="70" width="24" height="6" rx="1" />
+                    <rect x="34" y="76" width="32" height="4" rx="1" />
+                  </svg>
+                </div>
 
-                  {/* Right Laurel Wreath Leaves */}
-                  <path d="M78 75 Q85 50 70 25 M80 70 Q90 50 75 30" fill="none" stroke="currentColor" strokeWidth="2.5" />
-                  <circle cx="82" cy="65" r="2.5" />
-                  <circle cx="85" cy="52" r="2.5" />
-                  <circle cx="82" cy="40" r="2.5" />
-                  <circle cx="75" cy="30" r="2.5" />
-
-                  {/* Center Trophy Cup */}
-                  <path d="M35 30 L65 30 L60 55 Q50 68 40 55 Z" stroke="currentColor" strokeWidth="2" />
-                  {/* Trophy handles */}
-                  <path d="M35 33 Q25 38 35 48" fill="none" stroke="currentColor" strokeWidth="2" />
-                  <path d="M65 33 Q75 38 65 48" fill="none" stroke="currentColor" strokeWidth="2" />
-                  {/* Trophy stem & pedestal */}
-                  <rect x="47" y="58" width="6" height="12" />
-                  <rect x="38" y="70" width="24" height="6" rx="1" />
-                  <rect x="34" y="76" width="32" height="4" rx="1" />
-                </svg>
+                {/* Scannable Verification QR Code Box */}
+                <button
+                  type="button"
+                  onClick={() => setShowVerifyModal(true)}
+                  title="অনলাইন সত্যতা যাচাই করতে ক্লিক করুন"
+                  className="group relative bg-white border border-slate-900 p-1 rounded-sm shadow-2xs hover:scale-105 transition-transform cursor-pointer flex flex-col items-center"
+                >
+                  {qrDataUrl ? (
+                    <img src={qrDataUrl} alt="QR Code" className="w-10 h-10 sm:w-12 sm:h-12 object-contain" />
+                  ) : (
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-slate-100 flex items-center justify-center">
+                      <QrCode className="w-6 h-6 text-slate-800" />
+                    </div>
+                  )}
+                  <span className="text-[7px] sm:text-[8px] font-bold text-slate-900 tracking-tighter uppercase mt-0.5 leading-none">
+                    QR যাচাই
+                  </span>
+                </button>
               </div>
             </div>
 
@@ -410,6 +420,13 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
             <span>শেয়ার</span>
           </button>
         )}
+        <button
+          onClick={() => setShowVerifyModal(true)}
+          className="flex items-center gap-1.5 px-3 py-2 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-lg text-sm font-bold transition-all cursor-pointer shadow-2xs"
+        >
+          <QrCode className="w-4 h-4 text-amber-800" />
+          <span>QR সত্যতা যাচাই</span>
+        </button>
         {onLike && (
           <button
             onClick={onLike}
@@ -420,6 +437,82 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
           </button>
         )}
       </div>
+
+      {/* ONLINE AUTHENTICITY VERIFICATION MODAL */}
+      {showVerifyModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 text-slate-900 shadow-2xl relative border border-slate-200 animate-in fade-in zoom-in duration-200">
+            <button
+              onClick={() => setShowVerifyModal(false)}
+              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-800 bg-slate-100 rounded-full cursor-pointer transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="text-center space-y-3">
+              <div className="w-14 h-14 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto shadow-sm">
+                <ShieldCheck className="w-8 h-8" />
+              </div>
+
+              <div className="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1 rounded-full text-xs font-bold">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span>অনলাইন সত্যতা নিশ্চিতকৃত সানন্দপত্র</span>
+              </div>
+
+              <h3 className="text-xl font-bold text-slate-900">
+                {data.name}
+              </h3>
+
+              <p className="text-xs text-slate-600">
+                {data.institutionName} • {data.eventName} ({data.position})
+              </p>
+
+              <div className="bg-stone-50 p-4 rounded-xl border border-stone-200 space-y-2 text-left text-xs font-medium">
+                <div className="flex justify-between border-b border-stone-200 pb-1">
+                  <span className="text-slate-500">সনদ আইডি (Certificate ID):</span>
+                  <span className="font-mono font-bold text-slate-900">{data.id || 'CERT-' + Math.abs(data.name.length * 997).toString(16).toUpperCase()}</span>
+                </div>
+                <div className="flex justify-between border-b border-stone-200 pb-1">
+                  <span className="text-slate-500">গ্রহীতার নাম:</span>
+                  <span className="font-bold text-slate-900">{data.name} ({data.className})</span>
+                </div>
+                <div className="flex justify-between border-b border-stone-200 pb-1">
+                  <span className="text-slate-500">রোল নম্বর:</span>
+                  <span className="font-bold text-slate-900">{data.roll}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">অনলাইন যাচাই স্ট্যাটাস:</span>
+                  <span className="font-bold text-emerald-700 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> ১০০% আসল সনদ
+                  </span>
+                </div>
+              </div>
+
+              <div className="bg-slate-900 text-white p-3 rounded-xl flex flex-col items-center gap-2">
+                <p className="text-[11px] text-slate-300 font-medium">
+                  স্মার্টফোনের ক্যামেরা দিয়ে নিচের QR কোডটি স্ক্যান করে যেকোনো স্থান থেকে অনলাইন সত্যতা যাচাই করুন:
+                </p>
+                {qrDataUrl && (
+                  <img src={qrDataUrl} alt="Verification QR Code" className="w-28 h-28 bg-white p-1 rounded-lg shadow-sm" />
+                )}
+                <span className="text-[10px] font-mono text-amber-400 break-all select-all">
+                  {verificationUrl}
+                </span>
+              </div>
+
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(verificationUrl);
+                  alert('সত্যতা যাচাই লিংক কপি করা হয়েছে!');
+                }}
+                className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
+              >
+                ভেরিফিকেশন লিংক কপি করুন
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

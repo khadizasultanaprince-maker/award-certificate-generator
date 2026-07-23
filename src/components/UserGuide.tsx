@@ -62,6 +62,18 @@ export const UserGuide: React.FC = () => {
             </p>
           </div>
         </div>
+
+        <div className="flex gap-4 items-start p-4 bg-slate-50 rounded-xl border border-slate-200/60 md:col-span-2">
+          <div className="w-10 h-10 rounded-lg bg-rose-600 text-white flex items-center justify-center font-bold shrink-0">
+            ৫
+          </div>
+          <div className="space-y-1">
+            <h3 className="font-bold text-slate-900 text-base">৫. অনলাইন QR কোড সত্যতা যাচাই</h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              প্রত্যেকটি সানন্দপত্র কার্ডে অটোমেটিক একটি অনন্য QR কোড যুক্ত হয়। যেকোনো স্মার্টফোনের ক্যামেরা দিয়ে QR কোডটি স্ক্যান করলে বা লিংক ভিজিট করলে অনলাইনে সানন্দপত্রের আসল সত্যতা ও তথ্য তাৎক্ষণিক যাচাই করা যায়।
+            </p>
+          </div>
+        </div>
       </div>
 
       <div className="bg-amber-50 rounded-xl border border-amber-200 p-5 space-y-2">

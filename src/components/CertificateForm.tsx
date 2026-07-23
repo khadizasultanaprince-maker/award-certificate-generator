@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { WinnerData, SketchStyle, SketchOption, BengaliFontStyle } from '../types';
 import { generateSketch } from '../utils/sketchFilter';
+import { BORNOMALA_LOGO_DATA_URL } from '../assets/bornomalaLogo';
 import {
   Upload,
   Sparkles,
@@ -86,9 +87,10 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
       roll: '১২',
       groupOrSubject: 'চ্যাম্পিয়ন দল',
       position: 'প্রথম স্থান',
-      eventName: 'স্টার কুইজ প্রোগ্রাম ২০২৪',
-      institutionName: 'বর্ণমালা স্কুল অ্যান্ড কলেজ',
-      institutionMotto: 'শিক্ষাই আলো, শিক্ষাই ভবিষ্যৎ',
+      eventName: 'বর্ণমালা স্টার কুইজ প্রোগ্রাম ২০২৪',
+      institutionName: 'বর্ণমালা কিন্ডারগার্টেন',
+      institutionMotto: '“পড় তোমার প্রভুর নামে”',
+      institutionLogoImg: BORNOMALA_LOGO_DATA_URL,
       congratulationNote: 'তোমার এই অর্জন অব্যাহত থাকুক, এই কামনায় রইলো অনেক শুভেচ্ছা ও ভালোবাসা।',
       presidentName: 'সভাপতি',
       principalName: 'অধ্যক্ষ',

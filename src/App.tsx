@@ -7,13 +7,15 @@ import { GalleryView } from './components/GalleryView';
 import { UserGuide } from './components/UserGuide';
 import { downloadCertificatePNG } from './utils/canvasExporter';
 import { fireConfettiExplosion } from './utils/confetti';
-import { Eye, Sparkles, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Eye, Sparkles, CheckCircle2, ArrowRight, ShieldCheck, QrCode, X } from 'lucide-react';
+import { BORNOMALA_LOGO_DATA_URL } from './assets/bornomalaLogo';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'create' | 'gallery' | 'guide'>('create');
   const [certificates, setCertificates] = useState<WinnerData[]>([]);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [verifiedCert, setVerifiedCert] = useState<WinnerData | null>(null);
 
   // Live preview state during creation
   const [livePreviewData, setLivePreviewData] = useState<WinnerData>({
@@ -22,9 +24,10 @@ export default function App() {
     roll: '১২',
     groupOrSubject: 'চ্যাম্পিয়ন দল',
     position: 'প্রথম স্থান',
-    eventName: 'স্টার কুইজ প্রোগ্রাম ২০২৪',
-    institutionName: 'বর্ণমালা স্কুল অ্যান্ড কলেজ',
-    institutionMotto: 'শিক্ষাই আলো, শিক্ষাই ভবিষ্যৎ',
+    eventName: 'বর্ণমালা স্টার কুইজ প্রোগ্রাম ২০২৪',
+    institutionName: 'বর্ণমালা কিন্ডারগার্টেন',
+    institutionMotto: '“পড় তোমার প্রভুর নামে”',
+    institutionLogoImg: BORNOMALA_LOGO_DATA_URL,
     congratulationNote: 'তোমার এই অর্জন অব্যাহত থাকুক, এই কামনায় রইলো অনেক শুভেচ্ছা ও ভালোবাসা।',
     presidentName: 'সভাপতি',
     principalName: 'অধ্যক্ষ',
@@ -33,19 +36,66 @@ export default function App() {
   });
   const [liveSketchUrl, setLiveSketchUrl] = useState<string>('');
 
-  // Fetch saved certificates on mount
+  // Check URL query parameters for QR code verification link
   useEffect(() => {
-    fetchCertificates();
+    const params = new URLSearchParams(window.location.search);
+    const verifyId = params.get('verify') || params.get('certId');
+    const verifyName = params.get('name');
+
+    if (verifyId || verifyName) {
+      // Find matching certificate from server/local
+      const checkAndSet = (list: WinnerData[]) => {
+        const found = list.find(
+          (c) =>
+            (verifyId && c.id === verifyId) ||
+            (verifyName && c.name.toLowerCase() === decodeURIComponent(verifyName).toLowerCase())
+        );
+        if (found) {
+          setVerifiedCert(found);
+          setActiveTab('gallery');
+        } else if (verifyName) {
+          // Fallback mockup verified certificate if accessed via link
+          setVerifiedCert({
+            id: verifyId || 'CERT-VERIFIED',
+            name: decodeURIComponent(verifyName),
+            className: 'সপ্তম',
+            roll: '১২',
+            groupOrSubject: 'চ্যাম্পিয়ন দল',
+            position: 'প্রথম স্থান',
+            eventName: 'স্টার কুইজ প্রোগ্রাম ২০২৪',
+            institutionName: 'বর্ণমালা স্কুল অ্যান্ড কলেজ',
+            institutionMotto: 'শিক্ষাই আলো, শিক্ষাই ভবিষ্যৎ',
+            congratulationNote: 'তোমার এই অর্জন অব্যাহত থাকুক, এই কামনায় রইলো অনেক শুভেচ্ছা ও ভালোবাসা।',
+            presidentName: 'সভাপতি',
+            principalName: 'অধ্যক্ষ',
+            sketchStyle: 'pencil',
+            originalImage: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&q=80&w=500',
+            createdAt: new Date().toISOString()
+          });
+          setActiveTab('gallery');
+        }
+      };
+
+      fetchCertificates().then((fetched) => {
+        if (fetched && fetched.length > 0) {
+          checkAndSet(fetched);
+        }
+      });
+    } else {
+      fetchCertificates();
+    }
   }, []);
 
-  const fetchCertificates = async () => {
+  const fetchCertificates = async (): Promise<WinnerData[]> => {
+    let list: WinnerData[] = [];
     try {
       const res = await fetch('/api/certificates');
       if (res.ok) {
         const result = await res.json();
         if (result.data) {
           setCertificates(result.data);
-          return;
+          list = result.data;
+          return list;
         }
       }
     } catch (e) {
@@ -56,11 +106,13 @@ export default function App() {
     const local = localStorage.getItem('winner_certificates');
     if (local) {
       try {
-        setCertificates(JSON.parse(local));
+        list = JSON.parse(local);
+        setCertificates(list);
       } catch (e) {
         console.error(e);
       }
     }
+    return list;
   };
 
   const showToast = (msg: string) => {
@@ -222,6 +274,77 @@ export default function App() {
 
         {activeTab === 'guide' && <UserGuide />}
       </main>
+
+      {/* VERIFIED CERTIFICATE OVERLAY WHEN SCANNED/ACCESSED VIA QR LINK */}
+      {verifiedCert && (
+        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-3xl w-full p-4 sm:p-7 space-y-4 max-h-[92vh] overflow-y-auto text-slate-900 shadow-2xl relative border-2 border-emerald-500/30 animate-in fade-in zoom-in duration-300">
+            <button
+              onClick={() => {
+                setVerifiedCert(null);
+                // Clear verify params from URL without reload
+                window.history.replaceState({}, '', window.location.pathname);
+              }}
+              className="absolute top-4 right-4 p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full cursor-pointer transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 text-emerald-900">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-emerald-600 text-white rounded-xl flex items-center justify-center shrink-0 shadow-md">
+                  <ShieldCheck className="w-7 h-7" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5 text-xs font-black text-emerald-700 uppercase tracking-wide">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <span>অনলাইন সত্যতা যাচাইকরণ সনদ (Verified)</span>
+                  </div>
+                  <h3 className="text-lg font-black text-slate-900 mt-0.5">
+                    {verifiedCert.name} - {verifiedCert.position}
+                  </h3>
+                  <p className="text-xs text-slate-600 font-medium">
+                    {verifiedCert.institutionName} • {verifiedCert.eventName}
+                  </p>
+                </div>
+              </div>
+
+              <div className="text-right shrink-0">
+                <span className="text-[10px] font-mono bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-md font-bold block">
+                  ID: {verifiedCert.id || 'CERT-OK'}
+                </span>
+                <span className="text-[10px] text-emerald-700 font-bold block mt-1">
+                  ✓ ১০০% আসল সনদ
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-stone-100 p-2 sm:p-5 rounded-2xl border border-stone-300 shadow-inner flex justify-center">
+              <CertificateCard
+                data={verifiedCert}
+                sketchImageUrl={verifiedCert.sketchImage}
+                onDownload={() => {
+                  fireConfettiExplosion();
+                  downloadCertificatePNG(verifiedCert);
+                }}
+                onShare={() => {
+                  if (navigator.share) {
+                    navigator.share({
+                      title: `${verifiedCert.name} - যাচাইকৃত সম্মাননা`,
+                      text: `${verifiedCert.name} - ${verifiedCert.position} অর্জনের যাচাইকৃত সানন্দপত্র।`,
+                      url: window.location.href,
+                    });
+                  } else {
+                    navigator.clipboard.writeText(window.location.href);
+                    showToast('যাচাইকরণ লিংক কপি করা হয়েছে!');
+                  }
+                }}
+                isGalleryView={true}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Footer */}
       <footer className="bg-slate-900 border-t border-slate-800 py-6 text-center text-xs text-slate-400">

@@ -1,4 +1,6 @@
 import { WinnerData } from '../types';
+import { generateCertificateQRDataUrl } from './qrCode';
+import { BORNOMALA_LOGO_DATA_URL } from '../assets/bornomalaLogo';
 
 /**
  * Renders the full honor certificate card directly onto a high-resolution HTML5 Canvas
@@ -56,30 +58,37 @@ export async function downloadCertificatePNG(data: WinnerData, sketchImgUrl?: st
   if (data.institutionLogoImg) {
     try {
       const logoImg = await loadImage(data.institutionLogoImg);
-      ctx.drawImage(logoImg, 100, 70, 140, 140);
+      ctx.drawImage(logoImg, 100, 60, 150, 150);
     } catch {
-      drawDefaultLogoEmblem(ctx, 100, 70);
+      await drawDefaultLogoEmblem(ctx, 100, 60);
     }
   } else {
-    drawDefaultLogoEmblem(ctx, 100, 70);
+    await drawDefaultLogoEmblem(ctx, 100, 60);
   }
 
   // 2. Institution Name & Motto (Top Right Column)
   ctx.fillStyle = '#0F172A';
   ctx.textAlign = 'right';
-  ctx.font = `bold 50px ${fontFam}`;
-  ctx.fillText(data.institutionName || 'বর্ণমালা স্কুল অ্যান্ড কলেজ', width - 90, 110);
+  ctx.font = `bold 52px ${fontFam}`;
+  ctx.fillText('বর্ণমালা', width - 90, 105);
 
-  ctx.font = `italic 22px ${fontFam}`;
+  ctx.font = `bold 22px ${fontFamSans}`;
+  ctx.fillStyle = '#1E293B';
+  const instSub = data.institutionName?.includes('কিন্ডারগার্টেন')
+    ? 'কিন্ডারগার্টেন • আড়াল, কাপাসিয়া, গাজীপুর'
+    : (data.institutionName || 'স্কুল অ্যান্ড কলেজ');
+  ctx.fillText(instSub, width - 90, 138);
+
+  ctx.font = `italic 20px ${fontFam}`;
   ctx.fillStyle = '#475569';
-  ctx.fillText(data.institutionMotto || 'শিক্ষাই আলো, শিক্ষাই ভবিষ্যৎ', width - 90, 150);
+  ctx.fillText(data.institutionMotto || '“পড় তোমার প্রভুর নামে”', width - 90, 168);
 
   // Divider Line under Header
   ctx.beginPath();
   ctx.strokeStyle = '#CBD5E1';
   ctx.lineWidth = 1;
-  ctx.moveTo(500, 175);
-  ctx.lineTo(width - 90, 175);
+  ctx.moveTo(500, 182);
+  ctx.lineTo(width - 90, 182);
   ctx.stroke();
 
   // 3. Program Title & Ribbon Banner (Right Column)
@@ -87,8 +96,8 @@ export async function downloadCertificatePNG(data: WinnerData, sketchImgUrl?: st
   ctx.textAlign = 'center';
   const rightColCenterX = 820;
 
-  ctx.font = `bold 38px ${fontFam}`;
-  ctx.fillText(data.eventName || 'স্টার কুইজ প্রোগ্রাম ২০২৪', rightColCenterX, 230);
+  ctx.font = `bold 36px ${fontFam}`;
+  ctx.fillText(data.eventName || 'বর্ণমালা স্টার কুইজ প্রোগ্রাম ২০২৪', rightColCenterX, 235);
 
   ctx.font = `bold 22px ${fontFamSans}`;
   ctx.fillText('★ ★ ★ ' + new Date().getFullYear() + ' ★ ★ ★', rightColCenterX, 265);
@@ -267,6 +276,34 @@ export async function downloadCertificatePNG(data: WinnerData, sketchImgUrl?: st
   ctx.fillStyle = '#64748B';
   ctx.fillText(data.institutionName || 'বর্ণমালা স্কুল অ্যান্ড কলেজ', width - 250, footerY + 55);
 
+  // Center Footer: Trophy Laurel Emblem & Verification QR Code
+  try {
+    const qrDataUrl = await generateCertificateQRDataUrl(data, 240);
+    if (qrDataUrl) {
+      const qrImg = await loadImage(qrDataUrl);
+      const qrX = 600 - 50;
+      const qrY = footerY - 75;
+      
+      // QR Border Frame Box
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(qrX - 4, qrY - 4, 108, 108);
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(qrX - 4, qrY - 4, 108, 108);
+
+      // Draw QR Code Image
+      ctx.drawImage(qrImg, qrX, qrY, 100, 100);
+
+      // Label under QR Code
+      ctx.textAlign = 'center';
+      ctx.font = `bold 14px ${fontFamSans}`;
+      ctx.fillStyle = '#0F172A';
+      ctx.fillText('QR সত্যতা যাচাই', 600, footerY + 45);
+    }
+  } catch (qrErr) {
+    console.warn("Failed to draw QR code on canvas:", qrErr);
+  }
+
   // Convert to Blob & Download
   canvas.toBlob((blob) => {
     if (!blob) return;
@@ -279,42 +316,13 @@ export async function downloadCertificatePNG(data: WinnerData, sketchImgUrl?: st
   }, 'image/png');
 }
 
-function drawDefaultLogoEmblem(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  ctx.save();
-  ctx.translate(x + 70, y + 70);
-  ctx.beginPath();
-  ctx.arc(0, 0, 65, 0, Math.PI * 2);
-  ctx.fillStyle = '#FCFAF7';
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = '#0F172A';
-  ctx.stroke();
-
-  ctx.fillStyle = '#0F172A';
-  ctx.font = 'bold 12px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('শিখি • জানি • গড়ি', 0, -35);
-
-  // Open book icon inside logo
-  ctx.beginPath();
-  ctx.lineWidth = 2;
-  ctx.moveTo(-30, 10);
-  ctx.quadraticCurveTo(0, 0, 0, 25);
-  ctx.quadraticCurveTo(0, 0, 30, 10);
-  ctx.lineTo(30, 25);
-  ctx.quadraticCurveTo(0, 15, 0, 35);
-  ctx.quadraticCurveTo(0, 15, -30, 25);
-  ctx.closePath();
-  ctx.stroke();
-
-  // Bottom ribbon banner
-  ctx.fillStyle = '#0F172A';
-  ctx.fillRect(-45, 45, 90, 20);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 12px sans-serif';
-  ctx.fillText('বর্ণমালা', 0, 59);
-
-  ctx.restore();
+async function drawDefaultLogoEmblem(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  try {
+    const logoImg = await loadImage(BORNOMALA_LOGO_DATA_URL);
+    ctx.drawImage(logoImg, x, y, 150, 150);
+  } catch (err) {
+    console.warn("Failed to draw Bornomala logo SVG on canvas:", err);
+  }
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -449,8 +457,9 @@ export async function drawSketch(
 
 /**
  * Multi-Pass Edge Detection Filter for Charcoal Pencil Portrait Rendering.
- * Combines Canny edge detection with Gaussian blur-based subtraction method
- * to achieve a cleaner, realistic charcoal pencil appearance while preserving high-contrast facial features.
+ * Incorporates CLAHE (Contrast Limited Adaptive Histogram Equalization), Canny edge detection,
+ * and Gaussian blur-based subtraction method to achieve a cleaner, realistic charcoal pencil appearance
+ * while preserving high-contrast facial features and preventing dark/black output issues.
  */
 export function applyMultiPassSketchFilter(
   ctx: CanvasRenderingContext2D,
@@ -469,23 +478,29 @@ export function applyMultiPassSketchFilter(
     if (size === 0) return;
 
     // Grayscale luminance array
-    const grayData = new Float32Array(size);
+    const rawGray = new Float32Array(size);
     for (let i = 0; i < size; i++) {
       const r = data[i * 4];
       const g = data[i * 4 + 1];
       const b = data[i * 4 + 2];
-      grayData[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+      rawGray[i] = 0.299 * r + 0.587 * g + 0.114 * b;
     }
 
+    // Step 0: Apply Contrast Limited Adaptive Histogram Equalization (CLAHE)
+    // Enhances local contrast across 8x8 contextual regions before stroke processing,
+    // ensuring sharp facial feature definition and preventing pitch-black/washed-out regions.
+    const enhancedGray = applyCLAHE(rawGray, width, height, 8, 8, 2.5);
+
     // Pass 1: Gaussian Blur-Based Subtraction (Pencil Texture & Tonal Shading)
-    const dodgeMap = computeGaussianBlurSubtraction(grayData, width, height);
+    const dodgeMap = computeGaussianBlurSubtraction(enhancedGray, width, height);
 
     // Pass 2: Canny Edge Detection (Crisp Facial Contours & Structural Lines)
-    const cannyEdgeMap = computeCannyEdgeMap(grayData, width, height, 18, 38);
+    const cannyEdgeMap = computeCannyEdgeMap(enhancedGray, width, height, 18, 38);
 
     // Pass 3: Multi-Pass Synthesis & Charcoal Pencil Tone Mapping
     for (let i = 0; i < size; i++) {
-      const origLum = grayData[i];
+      const origLum = rawGray[i];
+      const claheLum = enhancedGray[i];
       const cannyEdge = cannyEdgeMap[i]; // 0 or 255
       const dodgeVal = dodgeMap[i]; // 0 to 255
 
@@ -498,10 +513,17 @@ export function applyMultiPassSketchFilter(
       // High-contrast facial feature protection:
       // Eyes, nostrils, lip boundaries, and eyebrows (darker original luminance with strong edge response)
       // are deepened to crisp, rich charcoal density
-      if (origLum < 100 && cannyEdge > 0) {
-        finalVal = finalVal * 0.55; // Deepen charcoal density on facial contours
-      } else if (origLum < 80) {
-        finalVal = Math.min(finalVal, origLum * 0.85);
+      if (origLum < 110 && cannyEdge > 0) {
+        finalVal = finalVal * 0.52; // Deepen charcoal density on facial contours
+      } else if (origLum < 75) {
+        // Prevent pitch-black muddy blobs while retaining deep charcoal tones
+        const protectedLum = Math.max(25, origLum * 0.85);
+        finalVal = Math.min(finalVal, protectedLum);
+      }
+
+      // Ensure background non-edge skin tones remain bright off-white and do not turn black
+      if (claheLum > 180 && cannyEdge === 0 && dodgeVal > 220) {
+        finalVal = Math.max(finalVal, 240);
       }
 
       // Map final grayscale pencil value to realistic charcoal tones
@@ -519,10 +541,120 @@ export function applyMultiPassSketchFilter(
     }
 
     ctx.putImageData(imageData, x, y);
-    console.log('[applyMultiPassSketchFilter] Multi-pass edge detection filter (Canny + Gaussian Subtraction) applied successfully.');
+    console.log('[applyMultiPassSketchFilter] Multi-pass edge detection filter with CLAHE & Canny applied successfully.');
   } catch (err) {
     console.warn('[applyMultiPassSketchFilter] Multi-pass filter bypassed due to security context or exception:', err);
   }
+}
+
+/**
+ * Contrast Limited Adaptive Histogram Equalization (CLAHE) algorithm.
+ * Divides the image into contextual tile grids (e.g. 8x8), clips histogram peaks
+ * to prevent over-saturation/blackouts, redistributes excess histogram bins, and
+ * performs bilinear interpolation across tile centers to dramatically enhance local portrait details.
+ */
+export function applyCLAHE(
+  grayData: Float32Array,
+  width: number,
+  height: number,
+  gridX: number = 8,
+  gridY: number = 8,
+  clipLimitRatio: number = 2.5
+): Float32Array {
+  const size = width * height;
+  const result = new Float32Array(size);
+
+  const tileW = width / gridX;
+  const tileH = height / gridY;
+
+  // Pre-calculate histograms and normalized mapping CDFs for each tile grid
+  const cdfs: Float32Array[][] = [];
+
+  for (let ty = 0; ty < gridY; ty++) {
+    cdfs[ty] = [];
+    const yStart = Math.floor(ty * tileH);
+    const yEnd = Math.floor((ty + 1) * tileH);
+
+    for (let tx = 0; tx < gridX; tx++) {
+      const xStart = Math.floor(tx * tileW);
+      const xEnd = Math.floor((tx + 1) * tileW);
+
+      const hist = new Int32Array(256);
+      let totalPixels = 0;
+
+      for (let y = yStart; y < yEnd; y++) {
+        for (let x = xStart; x < xEnd; x++) {
+          const val = Math.max(0, Math.min(255, Math.round(grayData[y * width + x])));
+          hist[val]++;
+          totalPixels++;
+        }
+      }
+
+      const cdf = new Float32Array(256);
+      cdfs[ty][tx] = cdf;
+
+      if (totalPixels === 0) continue;
+
+      // Clip limit for histogram equalization
+      const clipLimit = Math.max(1, Math.floor((clipLimitRatio * totalPixels) / 256));
+      let clippedCount = 0;
+
+      for (let b = 0; b < 256; b++) {
+        if (hist[b] > clipLimit) {
+          clippedCount += hist[b] - clipLimit;
+          hist[b] = clipLimit;
+        }
+      }
+
+      // Redistribute clipped excess uniformly across bins
+      const redist = Math.floor(clippedCount / 256);
+      const remainder = clippedCount % 256;
+
+      for (let b = 0; b < 256; b++) {
+        hist[b] += redist;
+      }
+      for (let b = 0; b < remainder; b++) {
+        hist[b]++;
+      }
+
+      // Calculate cumulative distribution function (CDF)
+      let sum = 0;
+      for (let b = 0; b < 256; b++) {
+        sum += hist[b];
+        cdf[b] = (sum / totalPixels) * 255;
+      }
+    }
+  }
+
+  // Bilinear interpolation across surrounding tile centers for seamless local contrast enhancement
+  for (let y = 0; y < height; y++) {
+    const ty = (y / tileH) - 0.5;
+    const ty1 = Math.max(0, Math.min(gridY - 1, Math.floor(ty)));
+    const ty2 = Math.max(0, Math.min(gridY - 1, ty1 + 1));
+    const yWeight = Math.max(0, Math.min(1, ty - ty1));
+
+    for (let x = 0; x < width; x++) {
+      const tx = (x / tileW) - 0.5;
+      const tx1 = Math.max(0, Math.min(gridX - 1, Math.floor(tx)));
+      const tx2 = Math.max(0, Math.min(gridX - 1, tx1 + 1));
+      const xWeight = Math.max(0, Math.min(1, tx - tx1));
+
+      const val = Math.max(0, Math.min(255, Math.round(grayData[y * width + x])));
+
+      const cdf11 = cdfs[ty1][tx1][val];
+      const cdf12 = cdfs[ty1][tx2][val];
+      const cdf21 = cdfs[ty2][tx1][val];
+      const cdf22 = cdfs[ty2][tx2][val];
+
+      const top = cdf11 * (1 - xWeight) + cdf12 * xWeight;
+      const bottom = cdf21 * (1 - xWeight) + cdf22 * xWeight;
+      const interpolatedVal = top * (1 - yWeight) + bottom * yWeight;
+
+      result[y * width + x] = Math.max(0, Math.min(255, interpolatedVal));
+    }
+  }
+
+  return result;
 }
 
 /**
