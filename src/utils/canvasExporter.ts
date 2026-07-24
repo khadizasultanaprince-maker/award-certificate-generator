@@ -55,33 +55,30 @@ export async function downloadCertificatePNG(data: WinnerData, sketchImgUrl?: st
   ctx.textAlign = 'center';
 
   // 1. Institution Logo (Top Left)
-  if (data.institutionLogoImg) {
-    try {
-      const logoImg = await loadImage(data.institutionLogoImg);
-      ctx.drawImage(logoImg, 100, 60, 150, 150);
-    } catch {
-      await drawDefaultLogoEmblem(ctx, 100, 60);
-    }
-  } else {
-    await drawDefaultLogoEmblem(ctx, 100, 60);
+  const logoSource = data.institutionLogoImg || BORNOMALA_LOGO_DATA_URL;
+  try {
+    const logoImg = await loadImage(logoSource);
+    ctx.drawImage(logoImg, 100, 55, 150, 150);
+  } catch {
+    await drawDefaultLogoEmblem(ctx, 100, 55);
   }
 
   // 2. Institution Name & Motto (Top Right Column)
   ctx.fillStyle = '#0F172A';
   ctx.textAlign = 'right';
-  ctx.font = `bold 52px ${fontFam}`;
+  ctx.font = `bold 54px ${fontFam}`;
   ctx.fillText('বর্ণমালা', width - 90, 105);
 
   ctx.font = `bold 22px ${fontFamSans}`;
   ctx.fillStyle = '#1E293B';
   const instSub = data.institutionName?.includes('কিন্ডারগার্টেন')
-    ? 'কিন্ডারগার্টেন • আড়াল, কাপাসিয়া, গাজীপুর'
-    : (data.institutionName || 'স্কুল অ্যান্ড কলেজ');
+    ? 'কিন্ডারগার্টেন • আড়াল, কাপাসিয়া'
+    : 'স্কুল অ্যান্ড কলেজ';
   ctx.fillText(instSub, width - 90, 138);
 
   ctx.font = `italic 20px ${fontFam}`;
-  ctx.fillStyle = '#475569';
-  ctx.fillText(data.institutionMotto || '“পড় তোমার প্রভুর নামে”', width - 90, 168);
+  ctx.fillStyle = '#334155';
+  ctx.fillText(data.institutionMotto || 'শিক্ষাই আলো, শিক্ষাই ভবিষ্যৎ', width - 90, 168);
 
   // Divider Line under Header
   ctx.beginPath();
@@ -97,13 +94,13 @@ export async function downloadCertificatePNG(data: WinnerData, sketchImgUrl?: st
   const rightColCenterX = 820;
 
   ctx.font = `bold 36px ${fontFam}`;
-  ctx.fillText(data.eventName || 'বর্ণমালা স্টার কুইজ প্রোগ্রাম ২০২৪', rightColCenterX, 235);
+  ctx.fillText(data.eventName || 'স্টার কুইজ প্রোগ্রাম', rightColCenterX, 235);
 
   ctx.font = `bold 22px ${fontFamSans}`;
-  ctx.fillText('★ ★ ★ ' + new Date().getFullYear() + ' ★ ★ ★', rightColCenterX, 265);
+  ctx.fillText('★ ★ ★  ২০২৪  ★ ★ ★', rightColCenterX, 265);
 
   // Rank Swallowtail Ribbon Box
-  const badgeText = `${data.position || 'প্রথম স্থান'} (${data.groupOrSubject || 'সাধারণ'})`;
+  const badgeText = data.groupOrSubject ? `${data.groupOrSubject} (${data.position || 'প্রথম স্থান'})` : 'চ্যাম্পিয়ন দল (প্রথম স্থান)';
   ctx.fillStyle = '#0F172A';
   ctx.fillRect(rightColCenterX - 210, 290, 420, 46);
   ctx.fillStyle = '#FFFFFF';
@@ -138,7 +135,7 @@ export async function downloadCertificatePNG(data: WinnerData, sketchImgUrl?: st
     { label: 'নাম', val: data.name },
     { label: 'শ্রেণি', val: data.className },
     { label: 'রোল', val: data.roll },
-    { label: 'দল/বিষয়', val: data.groupOrSubject || 'সাধারণ' },
+    { label: 'দল', val: data.groupOrSubject || 'চ্যাম্পিয়ন দল' },
     { label: 'স্থান', val: data.position },
   ];
 
@@ -327,11 +324,15 @@ async function drawDefaultLogoEmblem(ctx: CanvasRenderingContext2D, x: number, y
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
+    let finalSrc = src;
+    if ((src.startsWith('http://') || src.startsWith('https://')) && !src.includes('/api/proxy-image')) {
+      finalSrc = `/api/proxy-image?url=${encodeURIComponent(src)}`;
+    }
     const img = new Image();
     img.crossOrigin = 'Anonymous';
     img.onload = () => resolve(img);
     img.onerror = (e) => reject(e);
-    img.src = src;
+    img.src = finalSrc;
   });
 }
 
@@ -398,11 +399,8 @@ export async function drawSketch(
 
         ctx.drawImage(img, x, y, w, h);
 
-        // Apply multi-pass edge detection filter combining Canny edge detection & Gaussian blur subtraction
-        applyMultiPassSketchFilter(ctx, x, y, w, h);
-
         ctx.restore();
-        console.log('[drawSketch] drawImage and multi-pass sketch filter successfully executed on canvas context.');
+        console.log('[drawSketch] drawImage successfully executed on canvas context.');
         resolve(true);
       } catch (err) {
         console.error('[drawSketch] Exception during ctx.drawImage execution:', err);
@@ -427,9 +425,8 @@ export async function drawSketch(
               ctx.fillStyle = '#FFFFFF';
               ctx.fillRect(x, y, w, h);
               ctx.drawImage(fallbackImg, x, y, w, h);
-              applyMultiPassSketchFilter(ctx, x, y, w, h);
               ctx.restore();
-              console.log('[drawSketch] Fallback draw succeeded with multi-pass sketch filter.');
+              console.log('[drawSketch] Fallback draw succeeded.');
               resolve(true);
             } catch (fallbackDrawErr) {
               console.error('[drawSketch] Fallback draw execution exception:', fallbackDrawErr);

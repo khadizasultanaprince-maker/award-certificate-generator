@@ -14,3 +14,94 @@
 .font-sans-bengali {
   font-family: 'Hind Siliguri', 'Anek Bangla', sans-serif;
 }
+
+/* Specific CSS @media print optimization for A4 paper output */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 6mm;
+  }
+
+  /* Force background colors and crisp image graphics printing */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  /* Hide all non-certificate interactive UI elements during browser print */
+  .no-print,
+  nav,
+  header,
+  footer,
+  form,
+  button,
+  .view-mode-switcher,
+  .modal-backdrop,
+  .toast-container,
+  [role="dialog"] {
+    display: none !important;
+  }
+
+  /* Main Root App container resets */
+  #root, main {
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Target wrapper element for certificate */
+  .certificate-card-wrapper {
+    width: 100% !important;
+    max-width: 210mm !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: transparent !important;
+  }
+
+  /* Flatten 3D hardcover spine and mockup decorations for crisp flat paper output */
+  .book-frame-bg {
+    background: transparent !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    width: 100% !important;
+  }
+
+  .book-spine-effect {
+    display: none !important;
+  }
+
+  /* Printable Certificate Canvas Sheet */
+  .certificate-canvas-page {
+    box-shadow: none !important;
+    border: 3px double #0f172a !important;
+    border-radius: 0 !important;
+    padding: 10mm 12mm !important;
+    background: #ffffff !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* Ensure photos, logos & badges print sharply */
+  img {
+    max-width: 100% !important;
+    page-break-inside: avoid !important;
+  }
+}
+

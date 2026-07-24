@@ -1,4 +1,4 @@
-export type SketchStyle = 'pencil' | 'charcoal' | 'ink' | 'sepia' | 'original';
+export type SketchStyle = 'pencil' | 'charcoal' | 'lineart' | 'crosshatch' | 'ink' | 'sepia' | 'original';
 export type BengaliFontStyle = 'kalpurush' | 'classic-serif' | 'modern-sans';
 
 export interface WinnerData {
@@ -19,6 +19,8 @@ export interface WinnerData {
   principalSignatureImg?: string;
   sketchStyle: SketchStyle;
   sketchIntensity?: number;
+  sketchBrightness?: number;
+  sketchContrast?: number;
   fontStyle?: BengaliFontStyle;
   originalImage: string;
   sketchImage?: string;

@@ -41,10 +41,10 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
   }, [data]);
 
   return (
-    <div className="flex flex-col items-center w-full">
+    <div className="flex flex-col items-center w-full certificate-card-wrapper">
       {/* View Mode Switcher (Book Page vs Flat Card) */}
       {!isGalleryView && (
-        <div className="flex items-center gap-1 bg-stone-200 p-1 rounded-xl mb-4 text-xs font-bold shadow-inner border border-stone-300">
+        <div className="flex items-center gap-1 bg-stone-200 p-1 rounded-xl mb-4 text-xs font-bold shadow-inner border border-stone-300 no-print">
           <button
             onClick={() => setViewMode('book')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
@@ -72,7 +72,7 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
 
       {/* Outer Open Book Hardcover Mockup Frame */}
       <div
-        className={`w-full max-w-3xl transition-all duration-300 ${
+        className={`w-full max-w-3xl transition-all duration-300 book-frame-bg ${
           viewMode === 'book'
             ? 'bg-stone-900 p-2 sm:p-5 rounded-r-xl rounded-l-xs shadow-2xl border-y-2 border-r-2 border-stone-800'
             : ''
@@ -81,7 +81,7 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
         <div className={`relative flex w-full ${viewMode === 'book' ? 'bg-[#F2EFE9]' : ''}`}>
           {/* 3D Book Spine & Stacked Left Pages effect */}
           {viewMode === 'book' && (
-            <div className="shrink-0 flex items-stretch">
+            <div className="shrink-0 flex items-stretch book-spine-effect">
               {/* Spine Binding Dark Edge */}
               <div className="w-2 sm:w-4 bg-stone-950 border-r border-stone-800 shadow-2xl"></div>
               {/* Stacked Pages Edges on Left */}
@@ -95,7 +95,7 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
           <div
             ref={cardRef}
             id={`certificate-${data.id || 'preview'}`}
-            className={`relative flex-1 bg-[#FCFAF7] text-slate-900 p-3 sm:p-7 select-none overflow-hidden transition-all duration-300 ${
+            className={`relative flex-1 bg-[#FCFAF7] text-slate-900 p-3 sm:p-7 select-none overflow-hidden transition-all duration-300 certificate-canvas-page ${
               viewMode === 'book'
                 ? 'shadow-[inset_28px_0_35px_-18px_rgba(0,0,0,0.3)] border-l border-stone-300'
                 : 'shadow-2xl rounded-sm border-[3px] border-slate-900'
@@ -155,7 +155,7 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
                   <img
                     src={displayImage}
                     alt={data.name}
-                    className={`w-full h-full object-contain transition-transform duration-500 mix-blend-multiply contrast-[1.05] ${
+                    className={`w-full h-full object-contain transition-transform duration-500 ${
                       data.sketchStyle !== 'original' ? 'grayscale' : ''
                     }`}
                   />
@@ -173,19 +173,19 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
               {/* Top Right Institution Title */}
               <div className="text-center sm:text-right pb-2 mb-2 border-b border-slate-300">
                 <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 font-serif leading-none">
-                  {data.institutionName?.includes('কিন্ডারগার্টেন') || data.institutionName?.includes('স্কুল') ? 'বর্ণমালা' : (data.institutionName || 'বর্ণমালা')}
+                  বর্ণমালা
                 </h1>
                 <div className="flex items-center justify-center sm:justify-end gap-2 my-1 text-slate-900 text-xs sm:text-sm font-bold tracking-wide">
                   <span className="h-[1.5px] w-6 bg-slate-900"></span>
                   <span>
                     {data.institutionName?.includes('কিন্ডারগার্টেন')
                       ? 'কিন্ডারগার্টেন • আড়াল, কাপাসিয়া'
-                      : data.institutionName || 'স্কুল অ্যান্ড কলেজ'}
+                      : 'স্কুল অ্যান্ড কলেজ'}
                   </span>
                   <span className="h-[1.5px] w-6 bg-slate-900"></span>
                 </div>
                 <div className="text-xs sm:text-sm font-semibold text-slate-800 italic flex items-center justify-center sm:justify-end gap-1">
-                  <span>{data.institutionMotto || '“পড় তোমার প্রভুর নামে”'}</span>
+                  <span>{data.institutionMotto || 'শিক্ষাই আলো, শিক্ষাই ভবিষ্যৎ'}</span>
                 </div>
                 <div className="flex justify-center sm:justify-end text-slate-800 text-xs mt-0.5">
                   ❦ ─── ❦
@@ -195,7 +195,7 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
               {/* Program Title & Event Swallowtail Ribbon Banner */}
               <div className="text-center my-2">
                 <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-wide">
-                  {data.eventName || 'বর্ণমালা স্টার কুইজ প্রোগ্রাম ২০২৪'}
+                  {data.eventName?.replace('বর্ণমালা ', '') || 'স্টার কুইজ প্রোগ্রাম'}
                 </h2>
                 <div className="flex items-center justify-center gap-1 sm:gap-2 my-1 text-slate-900 text-xs sm:text-sm font-extrabold">
                   <span>★</span>

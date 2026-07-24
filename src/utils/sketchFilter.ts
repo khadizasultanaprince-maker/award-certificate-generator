@@ -114,15 +114,20 @@ export async function generateSketch(
           grayData[i] = 0.299 * smoothedPixels[idx] + 0.587 * smoothedPixels[idx + 1] + 0.114 * smoothedPixels[idx + 2];
         }
 
-        // Step 3: Multi-scale Sobel Edge Detection for crisp pencil contours
+        // Step 3: Multi-scale Sobel Edge Detection with noise floor for clean graphite contours
         const contourMap = extractSobelContours(grayData, width, height);
 
-        // Step 3.5: Adaptive threshold algorithm to specifically preserve fine facial details in portrait photos
-        const adaptiveDetailMap = computeAdaptiveThresholdMap(grayData, width, height, 21, 0.075);
+        // Step 3.5: Adaptive threshold algorithm tuned with noise floor to capture fine features without dirt specks
+        const adaptiveDetailMap = computeAdaptiveThresholdMap(grayData, width, height, 19, 0.06);
 
         // Intensity option (1 to 10 scale, default 5)
         const intensityVal = Math.max(1, Math.min(10, options.intensity ?? 5));
         const intensityFactor = intensityVal / 5; // 0.2 to 2.0
+
+        // Brightness & Contrast options (-50 to +50 range, default 0)
+        const brightnessVal = options.brightness ?? 0;
+        const contrastVal = options.contrast ?? 0;
+        const contrastFactor = (259 * (contrastVal + 255)) / (255 * (259 - contrastVal));
 
         // Step 4: Difference-of-Gaussians (DoG) Color Dodge line extraction
         const inverted = new Float32Array(width * height);
@@ -130,7 +135,7 @@ export async function generateSketch(
           inverted[i] = 255 - grayData[i];
         }
 
-        const blurRadiusInt = style === 'charcoal' ? 4 : style === 'ink' ? 1 : 2;
+        const blurRadiusInt = style === 'charcoal' ? 3 : style === 'ink' ? 1 : 2;
         const blurredInverted = gaussianBlur(inverted, width, height, blurRadiusInt);
 
         const dodgeLines = new Float32Array(width * height);
@@ -145,16 +150,15 @@ export async function generateSketch(
           }
         }
 
-        // Step 5: Charcoal Graphite Hatching & Paper Texture
+        // Step 5: Charcoal Graphite Paper Texture
         const grainTexture = createCharcoalGrain(width, height);
 
-        // Step 6: Render Final Charcoal Pencil Portrait
+        // Step 6: Render Final Crisp Graphite Pencil Portrait
         const outputImgData = ctx.createImageData(width, height);
         const out = outputImgData.data;
 
         const cx = width / 2;
         const cy = height * 0.45;
-        const maxRadius = Math.min(width, height) * 0.54;
 
         for (let y = 0; y < height; y++) {
           for (let x = 0; x < width; x++) {
@@ -165,56 +169,64 @@ export async function generateSketch(
             const dodge = isNaN(dodgeLines[i]) ? 255 : dodgeLines[i];
             const grain = grainTexture[i];
 
-            // Combine multi-scale Sobel contours with local adaptive threshold facial details
-            const combinedDetail = Math.min(255, contour + adaptiveDetail * 0.85);
+            // Combine multi-scale Sobel contours with local adaptive detail
+            const combinedDetail = Math.min(255, contour * 0.8 + adaptiveDetail * 0.7);
 
-            // Contour pencil line weight adjusted by intensity
-            const contourStrength = 0.85 * intensityFactor;
+            // Contour pencil line weight
+            const contourStrength = 0.75 * intensityFactor;
             const pencilLine = Math.min(dodge, 255 - combinedDetail * contourStrength);
 
-            // High-Key Graphite Tonal Shading for skin, hair, clothes & shadows
+            // Soft graphite shading curve: preserves bright clean skin tones while rendering deep shadows
             let shading = 255;
-            if (origGray < 225) {
-              const shadowNorm = (225 - origGray) / 225;
-              const maxShadeDepth = Math.min(235, 190 * intensityFactor);
-              shading = 255 - Math.pow(shadowNorm, 1.15) * maxShadeDepth;
+            if (origGray < 210) {
+              const shadowNorm = (210 - origGray) / 210;
+              const shadeDepth = Math.min(180, 140 * intensityFactor);
+              shading = 255 - Math.pow(shadowNorm, 1.35) * shadeDepth;
             }
 
-            // Multiply sharp pencil line art with clean graphite shading & subtle paper grain
-            let finalVal = (pencilLine * shading * (0.88 + 0.24 * grain)) / 255;
+            // Multiply pencil line art with soft shading and fine paper texture
+            let finalVal = (pencilLine * shading * (0.94 + 0.12 * grain)) / 255;
 
-            // Highlight Boost & Background Cleanup:
-            // Compute distance from portrait center mask to seamlessly erase background clutter
-            const dx = (x - cx) / (width * 0.42);
-            const dy = (y - cy) / (height * 0.48);
-            const normDist = Math.sqrt(dx * dx + dy * dy);
-
-            // Automatic photo background removal:
-            // If background is light or far from central portrait mask without sharp lines or facial details, fade to pure paper white
-            if (origGray > 200 && contour < 25 && adaptiveDetail < 25) {
+            // Highlight Boost & Clean Background (No artificial oval mask):
+            if (origGray > 190 && contour < 22 && adaptiveDetail < 16) {
               finalVal = 255;
-            } else if (normDist > 0.85 && contour < 35 && adaptiveDetail < 25) {
-              const bgFade = Math.min(1, (normDist - 0.85) / 0.25);
-              finalVal = finalVal * (1 - bgFade) + 255 * bgFade;
             } else if (finalVal > 220) {
               finalVal = 255;
-            } else {
-              const contrastGamma = 0.9 + 0.05 * intensityVal;
-              finalVal = Math.pow(Math.max(0, finalVal) / 255, contrastGamma) * 255;
             }
 
             if (style === 'charcoal') {
               finalVal = Math.pow(Math.max(0, finalVal) / 255, 1.25) * 255;
+            } else if (style === 'lineart') {
+              const lineOnly = 255 - combinedDetail * (0.9 * intensityFactor);
+              finalVal = Math.min(dodge * 0.8 + lineOnly * 0.2, lineOnly);
+              if (origGray > 180 && contour < 18) finalVal = 255;
+            } else if (style === 'crosshatch') {
+              const hatch1 = (x + y) % 7 < 2 ? 0.72 : 1.0;
+              const hatch2 = (x - y + 10000) % 7 < 2 ? 0.72 : 1.0;
+              let hatchFactor = 1.0;
+              if (origGray < 170) hatchFactor *= hatch1;
+              if (origGray < 110) hatchFactor *= hatch2;
+              finalVal = finalVal * hatchFactor;
             } else if (style === 'ink') {
-              finalVal = finalVal < (140 + intensityVal * 3) ? 10 : 255;
+              finalVal = finalVal < (135 + intensityVal * 3) ? 15 : 255;
             }
 
-            // Subtle paper edge softening ONLY at the extreme canvas border margins
-            const edgeDistX = Math.min(x, width - 1 - x) / (width * 0.06);
-            const edgeDistY = Math.min(y, height - 1 - y) / (height * 0.06);
+            // Canvas border margin feather to blend into paper
+            const edgeDistX = Math.min(x, width - 1 - x) / (width * 0.05);
+            const edgeDistY = Math.min(y, height - 1 - y) / (height * 0.05);
             const edgeFactor = Math.min(1, Math.min(edgeDistX, edgeDistY));
             if (edgeFactor < 1) {
               finalVal = finalVal * edgeFactor + 255 * (1 - edgeFactor);
+            }
+
+            // Apply fine-tuning user brightness slider
+            if (brightnessVal !== 0) {
+              finalVal = finalVal + brightnessVal;
+            }
+
+            // Apply fine-tuning user contrast slider
+            if (contrastVal !== 0) {
+              finalVal = contrastFactor * (finalVal - 128) + 128;
             }
 
             finalVal = Math.max(0, Math.min(255, isNaN(finalVal) ? 255 : finalVal));
@@ -323,7 +335,7 @@ function edgePreservingSmooth(data: Uint8ClampedArray, width: number, height: nu
 }
 
 /**
- * Sobel Edge Operator for fine dark graphite contour lines
+ * Sobel Edge Operator for fine dark graphite contour lines with noise floor filter
  */
 function extractSobelContours(grayData: Float32Array, width: number, height: number): Float32Array {
   const contours = new Float32Array(width * height);
@@ -346,7 +358,13 @@ function extractSobelContours(grayData: Float32Array, width: number, height: num
       const gy = (-1 * p0) + (-2 * p1) + (-1 * p2) + (1 * p6) + (2 * p7) + (1 * p8);
 
       const magnitude = Math.sqrt(gx * gx + gy * gy);
-      contours[i] = Math.min(255, magnitude * 1.6);
+
+      // Apply noise floor to avoid camera noise on smooth skin and background
+      if (magnitude < 14) {
+        contours[i] = 0;
+      } else {
+        contours[i] = Math.min(255, (magnitude - 14) * 1.2);
+      }
     }
   }
 
@@ -400,9 +418,8 @@ function gaussianBlur(data: Float32Array, width: number, height: number, radius:
 
 /**
  * Lightweight canvas-based background removal service logic.
- * Samples edge/corner regions to detect photo backdrop key colors,
- * isolates the central subject portrait, and erases background clutter
- * to pure white paper before sketch rendering.
+ * Smoothly blends photo backdrop and outer canvas regions to white without hard step edges,
+ * preventing artificial oval boundary rings during sketch edge extraction.
  */
 export function removeBackgroundCanvas(
   rawPixels: Uint8ClampedArray,
@@ -416,7 +433,7 @@ export function removeBackgroundCanvas(
 
   if (width < 10 || height < 10) return cleaned;
 
-  // 1. Sample backdrop colors from top-left, top-right, and upper edge margins
+  // Sample backdrop colors from top-left, top-right, and upper edge margins
   const sampleBoxW = Math.max(4, Math.floor(width * 0.12));
   const sampleBoxH = Math.max(4, Math.floor(height * 0.12));
 
@@ -448,8 +465,6 @@ export function removeBackgroundCanvas(
   const bgG = count > 0 ? sumG / count : 220;
   const bgB = count > 0 ? sumB / count : 220;
 
-  console.log('[removeBackgroundCanvas] Background key sample:', { bgR, bgG, bgB });
-
   const cx = width / 2;
   const cy = height * 0.44;
 
@@ -460,30 +475,22 @@ export function removeBackgroundCanvas(
       const g = rawPixels[idx + 1];
       const b = rawPixels[idx + 2];
 
-      // Color distance to background sample
       const distBg = Math.sqrt(
         (r - bgR) * (r - bgR) +
         (g - bgG) * (g - bgG) +
         (b - bgB) * (b - bgB)
       );
 
-      // Distance from central portrait focal oval
-      const nx = (x - cx) / (width * 0.42);
-      const ny = (y - cy) / (height * 0.48);
-      const focalDist = Math.sqrt(nx * nx + ny * ny);
+      // Clean backdrop pixels that match corner background key
+      let fadeAlpha = 0;
+      if (distBg < 60) {
+        fadeAlpha = Math.min(1, (60 - distBg) / 40);
+      }
 
-      const gray = 0.299 * r + 0.587 * g + 0.114 * b;
-
-      // Identify background pixel:
-      const isSimilarToBg = distBg < 70;
-      const isOuterCorner = focalDist > 0.82;
-      const isBrightBg = gray > 200 && (focalDist > 0.65 || isSimilarToBg);
-
-      if (isSimilarToBg || (isOuterCorner && isBrightBg) || focalDist > 1.2) {
-        cleaned[idx] = 255;
-        cleaned[idx + 1] = 255;
-        cleaned[idx + 2] = 255;
-        cleaned[idx + 3] = 255;
+      if (fadeAlpha > 0) {
+        cleaned[idx] = Math.round(r * (1 - fadeAlpha) + 255 * fadeAlpha);
+        cleaned[idx + 1] = Math.round(g * (1 - fadeAlpha) + 255 * fadeAlpha);
+        cleaned[idx + 2] = Math.round(b * (1 - fadeAlpha) + 255 * fadeAlpha);
       }
     }
   }
@@ -493,19 +500,17 @@ export function removeBackgroundCanvas(
 
 /**
  * Adaptive Local Thresholding Algorithm using Integral Images for O(1) moving window mean calculation.
- * Preserves subtle high-contrast local features (such as eye contours, pupils, eyelashes, lips, nose lines)
- * in facial portraits even in brightly lit or low-contrast skin regions while preserving charcoal texture intensity.
+ * Filters out low-amplitude skin texture & noise specks while capturing clean facial features (eyes, nostrils, lips).
  */
 function computeAdaptiveThresholdMap(
   grayData: Float32Array,
   width: number,
   height: number,
-  windowSize: number = 21,
-  sensitivity: number = 0.075
+  windowSize: number = 19,
+  sensitivity: number = 0.06
 ): Float32Array {
   const detailMap = new Float32Array(width * height);
 
-  // Compute 2D Integral Image for O(1) box sum queries
   const wPlus1 = width + 1;
   const integral = new Float64Array((width + 1) * (height + 1));
 
@@ -529,7 +534,6 @@ function computeAdaptiveThresholdMap(
 
       const count = (x2 - x1 + 1) * (y2 - y1 + 1);
 
-      // O(1) Integral image box sum evaluation
       const sum =
         integral[(y2 + 1) * wPlus1 + (x2 + 1)] -
         integral[y1 * wPlus1 + (x2 + 1)] -
@@ -543,7 +547,12 @@ function computeAdaptiveThresholdMap(
 
       if (pixelVal < threshold) {
         const diff = threshold - pixelVal;
-        detailMap[y * width + x] = Math.min(255, diff * 7.0);
+        // Require noise floor diff > 12 to avoid dirt specks on skin/background
+        if (diff > 12) {
+          detailMap[y * width + x] = Math.min(255, (diff - 12) * 4.5);
+        } else {
+          detailMap[y * width + x] = 0;
+        }
       } else {
         detailMap[y * width + x] = 0;
       }

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { WinnerData, SketchStyle, SketchOption, BengaliFontStyle } from '../types';
 import { generateSketch } from '../utils/sketchFilter';
 import { BORNOMALA_LOGO_DATA_URL } from '../assets/bornomalaLogo';
+import defaultStudentPhoto from '../assets/images/bangladeshi_school_student_1784886746181.jpg';
 import {
   Upload,
   Sparkles,
@@ -16,7 +17,11 @@ import {
   CheckCircle2,
   Camera,
   RefreshCw,
-  Type
+  Type,
+  Sun,
+  SlidersHorizontal,
+  Contrast,
+  RotateCcw
 } from 'lucide-react';
 
 interface CertificateFormProps {
@@ -27,11 +32,13 @@ interface CertificateFormProps {
 }
 
 const SKETCH_OPTIONS: SketchOption[] = [
-  { id: 'pencil', name: '✏️ ক্লাসিক পেন্সিল স্কেচ', description: 'মানসম্মত পেন্সিল পোর্ট্রেট স্কেচ (রেফারেন্স শৈলী)', icon: '✏️' },
-  { id: 'charcoal', name: '✒️ ডার্ক চারকোল ড্রয়িং', description: 'গাঢ় শেড ও ফাইন লাইন চারকোল আর্ট', icon: '✒️' },
-  { id: 'ink', name: '🖌️ ভিনটেজ ইনক আর্ট', description: 'কালি-কলমের নকশাদার ড্রয়িং', icon: '🖌️' },
-  { id: 'sepia', name: '🎨 সেপিয়া ড্রয়িং', description: 'ভিক্টোরিয়ান আমেজযুক্ত সেপিয়া স্কেচ', icon: '🎨' },
-  { id: 'original', name: '📷 মূল কালার ছবি', description: 'ফিল্টার ছাড়া আসল রঙিন ছবি', icon: '📷' },
+  { id: 'pencil', name: '✏️ সফট গ্রাফাইট পেন্সিল (Soft Graphite Pencil)', description: 'মানসম্মত সফট গ্রাফাইট পেন্সিল পোর্ট্রেট স্কেচ (স্মুথ শেডিং)', icon: '✏️' },
+  { id: 'charcoal', name: '✒️ ডার্ক চারকোল ড্রয়িং (Deep Charcoal Art)', description: 'গাঢ় চারকোল শেড, ড্রামাটিক কনট্রাস্ট ও আর্ট স্ট্রোক', icon: '✒️' },
+  { id: 'lineart', name: '📐 ক্লিন লাইন আর্ট (Clean Line Art / Contour)', description: 'পরিষ্কার আউটলাইন ও সাবজেক্ট কনট্যুর ড্রয়িং', icon: '📐' },
+  { id: 'crosshatch', name: '🖋️ ফাইন ক্রস-হ্যাচিং (Fine Cross-Hatching)', description: 'সূক্ষ্ম কলমের কোণাকুণি হ্যাচিং লাইন ও শৈল্পিক শেড', icon: '🖋️' },
+  { id: 'ink', name: '🖌️ ভিনটেজ ইনক আর্ট (Vintage Ink Pen)', description: 'গাঢ় কালি ও পেনের হাই-কনট্রাস্ট ড্রয়িং', icon: '🖌️' },
+  { id: 'sepia', name: '🎨 সেপিয়া ভিনটেজ স্কেচ (Antique Sepia)', description: 'ভিক্টোরিয়ান আমেজযুক্ত উষ্ঞ সেপিয়া স্কেচ', icon: '🎨' },
+  { id: 'original', name: '📷 মূল কালার ছবি (Original Color Photo)', description: 'ফিল্টার ছাড়া আসল রঙিন ছবি', icon: '📷' },
 ];
 
 const FONT_OPTIONS: { id: BengaliFontStyle; name: string; description: string; sample: string; badge?: string }[] = [
@@ -59,7 +66,7 @@ const FONT_OPTIONS: { id: BengaliFontStyle; name: string; description: string; s
 const SAMPLE_AVATARS = [
   {
     name: 'তানভীর আহমেদ',
-    url: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&q=80&w=500',
+    url: defaultStudentPhoto,
     role: 'ছেলে শিক্ষার্থী (কুইজ ১ম)'
   },
   {
@@ -87,9 +94,9 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
       roll: '১২',
       groupOrSubject: 'চ্যাম্পিয়ন দল',
       position: 'প্রথম স্থান',
-      eventName: 'বর্ণমালা স্টার কুইজ প্রোগ্রাম ২০২৪',
-      institutionName: 'বর্ণমালা কিন্ডারগার্টেন',
-      institutionMotto: '“পড় তোমার প্রভুর নামে”',
+      eventName: 'স্টার কুইজ প্রোগ্রাম',
+      institutionName: 'বর্ণমালা স্কুল অ্যান্ড কলেজ',
+      institutionMotto: 'শিক্ষাই আলো, শিক্ষাই ভবিষ্যৎ',
       institutionLogoImg: BORNOMALA_LOGO_DATA_URL,
       congratulationNote: 'তোমার এই অর্জন অব্যাহত থাকুক, এই কামনায় রইলো অনেক শুভেচ্ছা ও ভালোবাসা।',
       presidentName: 'সভাপতি',
@@ -152,7 +159,11 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
         const resultUrl = await generateSketch(
           formData.originalImage,
           formData.sketchStyle,
-          { intensity: formData.sketchIntensity ?? 5 }
+          {
+            intensity: formData.sketchIntensity ?? 5,
+            brightness: formData.sketchBrightness ?? 0,
+            contrast: formData.sketchContrast ?? 0
+          }
         );
         if (isMounted) {
           setSketchUrl(resultUrl);
@@ -170,7 +181,7 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
     return () => {
       isMounted = false;
     };
-  }, [formData.originalImage, formData.sketchStyle, formData.sketchIntensity]);
+  }, [formData.originalImage, formData.sketchStyle, formData.sketchIntensity, formData.sketchBrightness, formData.sketchContrast]);
 
   // Notify parent of form text changes
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -308,65 +319,217 @@ export const CertificateForm: React.FC<CertificateFormProps> = ({
           </div>
         </div>
 
-        {/* Sketch Style Selector */}
-        <div className="space-y-2 pt-2">
-          <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-            <Palette className="w-4 h-4 text-indigo-600" />
-            <span>স্কেচ ফিল্টার শৈলী নির্বাচন করুন:</span>
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        {/* Sketch Style Selector: Dropdown Menu & Quick Cards */}
+        <div className="space-y-3 pt-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <label htmlFor="sketch-style-dropdown" className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+              <Palette className="w-4 h-4 text-indigo-600" />
+              <span>পেন্সিল স্কেচ আর্টিস্টিক ফিল্টার নির্বাচন (Pencil Sketch Filter Style):</span>
+            </label>
+            <span className="text-[11px] font-medium text-slate-500">
+              সাবজেক্ট অনুযায়ী প্রফেশনাল আর্ট ড্রপডাউন:
+            </span>
+          </div>
+
+          {/* Primary Dropdown Menu */}
+          <div className="relative">
+            <select
+              id="sketch-style-dropdown"
+              value={formData.sketchStyle || 'pencil'}
+              onChange={(e) => {
+                const newStyle = e.target.value as SketchStyle;
+                const updated = { ...formData, sketchStyle: newStyle };
+                setFormData(updated);
+                onPreviewChange(updated, sketchUrl);
+              }}
+              className="w-full bg-slate-900 text-white font-semibold text-xs sm:text-sm px-4 py-3 rounded-xl border border-slate-800 shadow-md focus:ring-2 focus:ring-amber-500 focus:outline-none cursor-pointer appearance-none pr-10"
+            >
+              {SKETCH_OPTIONS.map((style) => (
+                <option key={style.id} value={style.id} className="bg-slate-900 text-white py-2">
+                  {style.name} — {style.description}
+                </option>
+              ))}
+            </select>
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-amber-400">
+              ▼
+            </div>
+          </div>
+
+          {/* Selected Style Active Info Badge */}
+          {(() => {
+            const currentOpt = SKETCH_OPTIONS.find((o) => o.id === (formData.sketchStyle || 'pencil'));
+            return currentOpt ? (
+              <div className="bg-slate-100 border border-slate-200 rounded-lg p-2.5 flex items-center justify-between text-xs text-slate-700">
+                <span className="font-bold flex items-center gap-1.5 text-slate-900">
+                  <span>{currentOpt.icon}</span>
+                  <span>{currentOpt.name}</span>
+                </span>
+                <span className="text-[11px] text-slate-600 italic">
+                  {currentOpt.description}
+                </span>
+              </div>
+            ) : null;
+          })()}
+
+          {/* Quick-Select Buttons */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 pt-1">
             {SKETCH_OPTIONS.map((style) => (
               <button
                 type="button"
                 key={style.id}
-                onClick={() => setFormData({ ...formData, sketchStyle: style.id })}
-                className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                onClick={() => {
+                  const updated = { ...formData, sketchStyle: style.id };
+                  setFormData(updated);
+                  onPreviewChange(updated, sketchUrl);
+                }}
+                className={`p-2 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                   formData.sketchStyle === style.id
-                    ? 'border-slate-900 bg-slate-900 text-white shadow-md'
-                    : 'border-slate-200 bg-white hover:border-slate-300 text-slate-800'
+                    ? 'border-slate-900 bg-slate-900 text-white shadow-md ring-2 ring-amber-400/50'
+                    : 'border-slate-200 bg-white hover:border-slate-400 text-slate-800'
                 }`}
               >
-                <div className="font-bold text-xs flex items-center justify-between">
-                  <span>{style.name}</span>
-                  {formData.sketchStyle === style.id && <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />}
+                <div className="font-bold text-[11px] flex items-center justify-between gap-1">
+                  <span className="truncate">{style.icon} {style.id === 'pencil' ? 'Soft Graphite' : style.id === 'charcoal' ? 'Charcoal' : style.id === 'lineart' ? 'Line Art' : style.id === 'crosshatch' ? 'Cross-Hatch' : style.id === 'ink' ? 'Vintage Ink' : style.id === 'sepia' ? 'Sepia' : 'Original'}</span>
+                  {formData.sketchStyle === style.id && <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
                 </div>
-                <p className={`text-[10px] mt-1 line-clamp-1 ${formData.sketchStyle === style.id ? 'text-slate-300' : 'text-slate-500'}`}>
-                  {style.description}
-                </p>
               </button>
             ))}
           </div>
         </div>
 
-        {/* Sketch Intensity Slider Control */}
+        {/* Sketch Fine-Tuning Controls: Intensity, Brightness, Contrast */}
         {formData.sketchStyle !== 'original' && (
-          <div className="bg-amber-50/70 border border-amber-200/90 p-3.5 rounded-xl space-y-2 mt-3">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-              <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                <span>চারকোল ও পেন্সিল শেডিং এর তীব্রতা (Sketch Intensity):</span>
+          <div className="bg-amber-50/70 border border-amber-200/90 p-4 rounded-xl space-y-4 mt-3">
+            {/* Header & Reset Button */}
+            <div className="flex items-center justify-between border-b border-amber-200/60 pb-2.5">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                <SlidersHorizontal className="w-4 h-4 text-amber-700" />
+                <span>স্কেচ ফিল্টার অ্যাডজাস্টমেন্ট (Sketch Brightness & Contrast):</span>
               </span>
-              <span className="bg-amber-600 text-white px-2 py-0.5 rounded-md text-[11px] font-mono">
-                {formData.sketchIntensity ?? 5} / ১০
-              </span>
+              {(formData.sketchBrightness || formData.sketchContrast || (formData.sketchIntensity && formData.sketchIntensity !== 5)) ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const updated = {
+                      ...formData,
+                      sketchIntensity: 5,
+                      sketchBrightness: 0,
+                      sketchContrast: 0
+                    };
+                    setFormData(updated);
+                    onPreviewChange(updated, sketchUrl);
+                  }}
+                  className="flex items-center gap-1 text-[11px] font-bold text-amber-800 hover:text-amber-950 bg-amber-200/60 hover:bg-amber-200 px-2 py-0.5 rounded-md transition-all cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>রিসেট (Reset)</span>
+                </button>
+              ) : null}
             </div>
-            <div className="flex items-center gap-3">
-              <span className="text-[11px] font-medium text-slate-600 shrink-0">হালকা (Light)</span>
-              <input
-                type="range"
-                min="1"
-                max="10"
-                step="1"
-                value={formData.sketchIntensity ?? 5}
-                onChange={(e) => {
-                  const val = parseInt(e.target.value, 10);
-                  const updated = { ...formData, sketchIntensity: val };
-                  setFormData(updated);
-                  onPreviewChange(updated, sketchUrl);
-                }}
-                className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-600"
-              />
-              <span className="text-[11px] font-medium text-slate-600 shrink-0">গাঢ় চারকোল (Dark)</span>
+
+            {/* 1. Sketch Intensity Slider */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+                <span className="flex items-center gap-1 text-slate-700">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                  <span>শেডিং এর তীব্রতা (Intensity):</span>
+                </span>
+                <span className="bg-amber-600 text-white px-2 py-0.5 rounded text-[11px] font-mono">
+                  {formData.sketchIntensity ?? 5} / ১০
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-[10px] font-medium text-slate-500 shrink-0">হালকা</span>
+                <input
+                  type="range"
+                  min="1"
+                  max="10"
+                  step="1"
+                  value={formData.sketchIntensity ?? 5}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value, 10);
+                    const updated = { ...formData, sketchIntensity: val };
+                    setFormData(updated);
+                    onPreviewChange(updated, sketchUrl);
+                  }}
+                  className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-600"
+                />
+                <span className="text-[10px] font-medium text-slate-500 shrink-0">গাঢ়</span>
+              </div>
+            </div>
+
+            {/* 2. Brightness Adjustment Slider */}
+            <div className="space-y-1.5 border-t border-amber-200/50 pt-2.5">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+                <span className="flex items-center gap-1 text-slate-700">
+                  <Sun className="w-3.5 h-3.5 text-amber-600" />
+                  <span>ছবি ও কাগজের উজ্জ্বলতা (Brightness):</span>
+                </span>
+                <span className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold ${
+                  (formData.sketchBrightness ?? 0) > 0
+                    ? 'bg-emerald-600 text-white'
+                    : (formData.sketchBrightness ?? 0) < 0
+                    ? 'bg-slate-700 text-white'
+                    : 'bg-slate-200 text-slate-800'
+                }`}>
+                  {(formData.sketchBrightness ?? 0) > 0 ? `+${formData.sketchBrightness}` : formData.sketchBrightness ?? 0}
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-[10px] font-medium text-slate-500 shrink-0">গাঢ় ছায়া (-30)</span>
+                <input
+                  type="range"
+                  min="-30"
+                  max="30"
+                  step="2"
+                  value={formData.sketchBrightness ?? 0}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value, 10);
+                    const updated = { ...formData, sketchBrightness: val };
+                    setFormData(updated);
+                    onPreviewChange(updated, sketchUrl);
+                  }}
+                  className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-600"
+                />
+                <span className="text-[10px] font-medium text-slate-500 shrink-0">সাদা কাগজ (+30)</span>
+              </div>
+            </div>
+
+            {/* 3. Contrast / Clarity Slider */}
+            <div className="space-y-1.5 border-t border-amber-200/50 pt-2.5">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+                <span className="flex items-center gap-1 text-slate-700">
+                  <Contrast className="w-3.5 h-3.5 text-amber-600" />
+                  <span>পেন্সিল দাগের স্পষ্টতা ও বৈপরীত্য (Contrast / Crispness):</span>
+                </span>
+                <span className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold ${
+                  (formData.sketchContrast ?? 0) > 0
+                    ? 'bg-amber-600 text-white'
+                    : (formData.sketchContrast ?? 0) < 0
+                    ? 'bg-slate-700 text-white'
+                    : 'bg-slate-200 text-slate-800'
+                }`}>
+                  {(formData.sketchContrast ?? 0) > 0 ? `+${formData.sketchContrast}` : formData.sketchContrast ?? 0}
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-[10px] font-medium text-slate-500 shrink-0">কোমল (-30)</span>
+                <input
+                  type="range"
+                  min="-30"
+                  max="30"
+                  step="2"
+                  value={formData.sketchContrast ?? 0}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value, 10);
+                    const updated = { ...formData, sketchContrast: val };
+                    setFormData(updated);
+                    onPreviewChange(updated, sketchUrl);
+                  }}
+                  className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-600"
+                />
+                <span className="text-[10px] font-medium text-slate-500 shrink-0">ঝকঝকে (+30)</span>
+              </div>
             </div>
           </div>
         )}

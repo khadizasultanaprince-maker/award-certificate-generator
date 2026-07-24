@@ -9,6 +9,7 @@ import { downloadCertificatePNG } from './utils/canvasExporter';
 import { fireConfettiExplosion } from './utils/confetti';
 import { Eye, Sparkles, CheckCircle2, ArrowRight, ShieldCheck, QrCode, X } from 'lucide-react';
 import { BORNOMALA_LOGO_DATA_URL } from './assets/bornomalaLogo';
+import defaultStudentPhoto from './assets/images/bangladeshi_school_student_1784886746181.jpg';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'create' | 'gallery' | 'guide'>('create');
@@ -24,15 +25,15 @@ export default function App() {
     roll: '১২',
     groupOrSubject: 'চ্যাম্পিয়ন দল',
     position: 'প্রথম স্থান',
-    eventName: 'বর্ণমালা স্টার কুইজ প্রোগ্রাম ২০২৪',
-    institutionName: 'বর্ণমালা কিন্ডারগার্টেন',
-    institutionMotto: '“পড় তোমার প্রভুর নামে”',
+    eventName: 'স্টার কুইজ প্রোগ্রাম',
+    institutionName: 'বর্ণমালা স্কুল অ্যান্ড কলেজ',
+    institutionMotto: 'শিক্ষাই আলো, শিক্ষাই ভবিষ্যৎ',
     institutionLogoImg: BORNOMALA_LOGO_DATA_URL,
     congratulationNote: 'তোমার এই অর্জন অব্যাহত থাকুক, এই কামনায় রইলো অনেক শুভেচ্ছা ও ভালোবাসা।',
     presidentName: 'সভাপতি',
     principalName: 'অধ্যক্ষ',
     sketchStyle: 'pencil',
-    originalImage: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&q=80&w=500',
+    originalImage: defaultStudentPhoto,
   });
   const [liveSketchUrl, setLiveSketchUrl] = useState<string>('');
 
@@ -213,7 +214,7 @@ export default function App() {
         {activeTab === 'create' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left Column: Form Inputs */}
-            <div className="lg:col-span-6">
+            <div className="lg:col-span-6 no-print">
               <CertificateForm
                 onSubmit={handleSaveCertificate}
                 onPreviewChange={(data, url) => {
@@ -226,7 +227,7 @@ export default function App() {
 
             {/* Right Column: Live Certificate Preview */}
             <div className="lg:col-span-6 lg:sticky lg:top-20 space-y-4">
-              <div className="bg-slate-900 text-white px-4 py-2.5 rounded-xl flex items-center justify-between shadow-sm">
+              <div className="bg-slate-900 text-white px-4 py-2.5 rounded-xl flex items-center justify-between shadow-sm no-print">
                 <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5 uppercase tracking-wider">
                   <Eye className="w-4 h-4" />
                   <span>লাইভ রিয়েল-টাইম প্রিভিউ</span>
