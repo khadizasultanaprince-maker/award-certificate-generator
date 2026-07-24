@@ -33,6 +33,7 @@ export default function App() {
     presidentName: 'সভাপতি',
     principalName: 'অধ্যক্ষ',
     sketchStyle: 'pencil',
+    templateStyle: 'classical',
     originalImage: defaultStudentPhoto,
   });
   const [liveSketchUrl, setLiveSketchUrl] = useState<string>('');

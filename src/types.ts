@@ -1,5 +1,7 @@
 export type SketchStyle = 'pencil' | 'charcoal' | 'lineart' | 'crosshatch' | 'ink' | 'sepia' | 'original';
 export type BengaliFontStyle = 'kalpurush' | 'classic-serif' | 'modern-sans';
+export type TemplateStyle = 'classical' | 'modern' | 'minimalist';
+export type PaperTexture = 'parchment' | 'offwhite' | 'grain' | 'smooth';
 
 export interface WinnerData {
   id?: string;
@@ -22,6 +24,8 @@ export interface WinnerData {
   sketchBrightness?: number;
   sketchContrast?: number;
   fontStyle?: BengaliFontStyle;
+  templateStyle?: TemplateStyle;
+  paperTexture?: PaperTexture;
   originalImage: string;
   sketchImage?: string;
   renderedCardDataUrl?: string;

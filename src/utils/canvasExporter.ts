@@ -4,313 +4,442 @@ import { BORNOMALA_LOGO_DATA_URL } from '../assets/bornomalaLogo';
 
 /**
  * Renders the full honor certificate card directly onto a high-resolution HTML5 Canvas
- * and triggers PNG download or returns data URL.
+ * and returns a PNG Blob.
  */
-export async function downloadCertificatePNG(data: WinnerData, sketchImgUrl?: string) {
-  const canvas = document.createElement('canvas');
-  const width = 1200;
-  const height = 1500;
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  // Background Parchment Color
-  ctx.fillStyle = '#FCFAF7';
-  ctx.fillRect(0, 0, width, height);
-
-  // Outer Border
-  ctx.strokeStyle = '#0F172A';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(20, 20, width - 40, height - 40);
-
-  // Inner Double Line
-  ctx.lineWidth = 2;
-  ctx.strokeRect(32, 32, width - 64, height - 64);
-  ctx.strokeStyle = '#94A3B8';
-  ctx.strokeRect(38, 38, width - 76, height - 76);
-
-  // Set font family fallback
-  if (document.fonts) {
+export async function getCertificatePNGBlob(data: WinnerData, sketchImgUrl?: string): Promise<Blob> {
+  return new Promise<Blob>(async (resolve, reject) => {
     try {
-      await document.fonts.ready;
-    } catch {
-      // ignore
-    }
-  }
+      const canvas = document.createElement('canvas');
+      const width = 1200;
+      const height = 1500;
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('Canvas context unavailable'));
+        return;
+      }
 
-  const fontFam =
-    data.fontStyle === 'kalpurush'
-      ? '"Kalpurush", "Noto Serif Bengali", serif'
-      : data.fontStyle === 'modern-sans'
-      ? '"Hind Siliguri", "Anek Bangla", sans-serif'
-      : '"Tiro Bangla", "Noto Serif Bengali", serif';
+      const tmpl = data.templateStyle || 'classical';
+      const tex = data.paperTexture || (tmpl === 'classical' ? 'parchment' : tmpl === 'modern' ? 'smooth' : 'offwhite');
 
-  const fontFamSans =
-    data.fontStyle === 'modern-sans'
-      ? '"Hind Siliguri", "Anek Bangla", sans-serif'
-      : '"Anek Bangla", "Hind Siliguri", sans-serif';
+      let bgColor = '#FCFAF7';
+      if (tex === 'parchment') bgColor = '#F9F3EB';
+      else if (tex === 'offwhite') bgColor = '#FAF8F5';
+      else if (tex === 'grain') bgColor = '#F5F5F0';
+      else if (tex === 'smooth') bgColor = '#FFFFFF';
 
-  ctx.fillStyle = '#0F172A';
-  ctx.textAlign = 'center';
+      // Background & Border Theme Setup
+      if (tmpl === 'modern') {
+        // Modern Geometric Background & Borders
+        ctx.fillStyle = tex === 'smooth' ? '#F8FAFC' : bgColor;
+        ctx.fillRect(0, 0, width, height);
 
-  // 1. Institution Logo (Top Left)
-  const logoSource = data.institutionLogoImg || BORNOMALA_LOGO_DATA_URL;
-  try {
-    const logoImg = await loadImage(logoSource);
-    ctx.drawImage(logoImg, 100, 55, 150, 150);
-  } catch {
-    await drawDefaultLogoEmblem(ctx, 100, 55);
-  }
+        // Outer Dark Indigo Border
+        ctx.strokeStyle = '#1E1B4B';
+        ctx.lineWidth = 12;
+        ctx.strokeRect(20, 20, width - 40, height - 40);
 
-  // 2. Institution Name & Motto (Top Right Column)
-  ctx.fillStyle = '#0F172A';
-  ctx.textAlign = 'right';
-  ctx.font = `bold 54px ${fontFam}`;
-  ctx.fillText('বর্ণমালা', width - 90, 105);
+        // Inner Indigo Geometric Frame
+        ctx.strokeStyle = '#4338CA';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(36, 36, width - 72, height - 72);
 
-  ctx.font = `bold 22px ${fontFamSans}`;
-  ctx.fillStyle = '#1E293B';
-  const instSub = data.institutionName?.includes('কিন্ডারগার্টেন')
-    ? 'কিন্ডারগার্টেন • আড়াল, কাপাসিয়া'
-    : 'স্কুল অ্যান্ড কলেজ';
-  ctx.fillText(instSub, width - 90, 138);
+        // Geometric Accent Lines
+        ctx.strokeStyle = '#818CF8';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(42, 42, width - 84, height - 84);
+      } else if (tmpl === 'minimalist') {
+        // Minimalist Fine Art Background & Borders
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, width, height);
 
-  ctx.font = `italic 20px ${fontFam}`;
-  ctx.fillStyle = '#334155';
-  ctx.fillText(data.institutionMotto || 'শিক্ষাই আলো, শিক্ষাই ভবিষ্যৎ', width - 90, 168);
+        // Single Fine Hairline Slate Frame
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(24, 24, width - 48, height - 48);
 
-  // Divider Line under Header
-  ctx.beginPath();
-  ctx.strokeStyle = '#CBD5E1';
-  ctx.lineWidth = 1;
-  ctx.moveTo(500, 182);
-  ctx.lineTo(width - 90, 182);
-  ctx.stroke();
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(36, 36, width - 72, height - 72);
+      } else {
+        // Classical Royal (Default) Background & Borders
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, width, height);
 
-  // 3. Program Title & Ribbon Banner (Right Column)
-  ctx.fillStyle = '#0F172A';
-  ctx.textAlign = 'center';
-  const rightColCenterX = 820;
+        // Outer Border
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(20, 20, width - 40, height - 40);
 
-  ctx.font = `bold 36px ${fontFam}`;
-  ctx.fillText(data.eventName || 'স্টার কুইজ প্রোগ্রাম', rightColCenterX, 235);
+        // Inner Double Line
+        ctx.lineWidth = 2;
+        ctx.strokeRect(32, 32, width - 64, height - 64);
+        ctx.strokeStyle = '#94A3B8';
+        ctx.strokeRect(38, 38, width - 76, height - 76);
+      }
 
-  ctx.font = `bold 22px ${fontFamSans}`;
-  ctx.fillText('★ ★ ★  ২০২৪  ★ ★ ★', rightColCenterX, 265);
+      // Paper Texture Overlay Effect on Canvas
+      if (tex === 'parchment' || tex === 'grain' || tex === 'offwhite') {
+        ctx.save();
+        ctx.fillStyle = tex === 'parchment' ? '#B4916C' : tex === 'grain' ? '#475569' : '#94A3B8';
+        ctx.globalAlpha = tex === 'grain' ? 0.08 : 0.05;
+        const step = tex === 'grain' ? 8 : 12;
+        for (let x = 15; x < width - 15; x += step) {
+          for (let y = 15; y < height - 15; y += step) {
+            if ((x * 7 + y * 13) % 5 === 0) {
+              ctx.fillRect(x, y, 1.5, 1.5);
+            }
+          }
+        }
+        ctx.restore();
+      }
 
-  // Rank Swallowtail Ribbon Box
-  const badgeText = data.groupOrSubject ? `${data.groupOrSubject} (${data.position || 'প্রথম স্থান'})` : 'চ্যাম্পিয়ন দল (প্রথম স্থান)';
-  ctx.fillStyle = '#0F172A';
-  ctx.fillRect(rightColCenterX - 210, 290, 420, 46);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = `bold 24px ${fontFamSans}`;
-  ctx.fillText(badgeText, rightColCenterX, 322);
+      // Set font family fallback
+      if (document.fonts) {
+        try {
+          await document.fonts.ready;
+        } catch {
+          // ignore
+        }
+      }
 
-  // Congratulation Header
-  ctx.fillStyle = '#0F172A';
-  ctx.font = `bold 34px ${fontFam}`;
-  ctx.fillText('অভিনন্দন!', rightColCenterX, 380);
+      const fontFam =
+        data.fontStyle === 'kalpurush'
+          ? '"Kalpurush", "Noto Serif Bengali", serif'
+          : data.fontStyle === 'modern-sans'
+          ? '"Hind Siliguri", "Anek Bangla", sans-serif'
+          : '"Tiro Bangla", "Noto Serif Bengali", serif';
 
-  // 4. Winner Sketch Photo (Left Column directly under Logo)
-  const imgToDraw = sketchImgUrl || data.sketchImage || data.originalImage;
-  if (imgToDraw) {
-    const photoX = 80;
-    const photoY = 240;
-    const photoW = 380;
-    const photoH = 500;
+      const fontFamSans =
+        data.fontStyle === 'modern-sans'
+          ? '"Hind Siliguri", "Anek Bangla", sans-serif'
+          : '"Anek Bangla", "Hind Siliguri", sans-serif';
 
-    await drawSketch(ctx, imgToDraw, photoX, photoY, photoW, photoH);
-  }
-
-  // 5. Right Column Details Table
-  const tableX = 520;
-  let tableY = 440;
-  const lineSpacing = 65;
-
-  ctx.textAlign = 'left';
-  ctx.font = `bold 28px ${fontFam}`;
-
-  const fields = [
-    { label: 'নাম', val: data.name },
-    { label: 'শ্রেণি', val: data.className },
-    { label: 'রোল', val: data.roll },
-    { label: 'দল', val: data.groupOrSubject || 'চ্যাম্পিয়ন দল' },
-    { label: 'স্থান', val: data.position },
-  ];
-
-  fields.forEach(f => {
-    ctx.fillStyle = '#334155';
-    ctx.fillText(`${f.label}`, tableX, tableY);
-    ctx.fillStyle = '#0F172A';
-    ctx.fillText(`:  ${f.val}`, tableX + 150, tableY);
-
-    // Dotted underline
-    ctx.beginPath();
-    ctx.setLineDash([4, 6]);
-    ctx.strokeStyle = '#CBD5E1';
-    ctx.moveTo(tableX, tableY + 12);
-    ctx.lineTo(width - 90, tableY + 12);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    tableY += lineSpacing;
-  });
-
-  // 6. Congratulatory Quotation Scroll Box (Attachment 2 Style Scalloped Frame)
-  const scrollY = 815;
-  const boxX = 80;
-  const boxW = width - 160;
-  const boxH = 110;
-  const notchR = 14;
-
-  ctx.save();
-  // Draw scalloped corner path
-  ctx.beginPath();
-  ctx.moveTo(boxX + notchR, scrollY);
-  ctx.lineTo(boxX + boxW - notchR, scrollY);
-  ctx.arc(boxX + boxW, scrollY, notchR, Math.PI, Math.PI / 2, true);
-  ctx.lineTo(boxX + boxW, scrollY + boxH - notchR);
-  ctx.arc(boxX + boxW, scrollY + boxH, notchR, 3 * Math.PI / 2, Math.PI, true);
-  ctx.lineTo(boxX + notchR, scrollY + boxH);
-  ctx.arc(boxX, scrollY + boxH, notchR, 0, 3 * Math.PI / 2, true);
-  ctx.lineTo(boxX, scrollY + notchR);
-  ctx.arc(boxX, scrollY, notchR, Math.PI / 2, 0, true);
-  ctx.closePath();
-
-  ctx.fillStyle = '#FAF8F5';
-  ctx.fill();
-  ctx.strokeStyle = '#0F172A';
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
-
-  // Multi-line centered text
-  ctx.textAlign = 'center';
-  ctx.font = `bold 24px ${fontFam}`;
-  ctx.fillStyle = '#0F172A';
-
-  const noteStr = data.congratulationNote || 'তোমার এই অর্জন অব্যাহত থাকুক, এই কামনায় রইলো অনেক শুভেচ্ছা ও ভালোবাসা।';
-  if (noteStr.includes(',')) {
-    const parts = noteStr.split(',');
-    ctx.fillText(`${parts[0].trim()},`, boxX + boxW / 2 - 20, scrollY + 45);
-    ctx.fillText(`${parts.slice(1).join(',').trim()}`, boxX + boxW / 2 - 20, scrollY + 80);
-  } else {
-    ctx.fillText(noteStr, boxX + boxW / 2 - 20, scrollY + 62);
-  }
-
-  // Draw Feather Quill & Inkwell illustration on right
-  const qx = boxX + boxW - 85;
-  const qy = scrollY + 25;
-
-  ctx.beginPath();
-  ctx.strokeStyle = '#0F172A';
-  ctx.lineWidth = 2.5;
-  ctx.moveTo(qx + 40, qy + 5);
-  ctx.quadraticCurveTo(qx + 25, qy + 30, qx + 10, qy + 52);
-  ctx.stroke();
-
-  // Feather Vanes
-  ctx.beginPath();
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
-  ctx.moveTo(qx + 40, qy + 5);
-  ctx.quadraticCurveTo(qx + 20, qy + 12, qx + 5, qy + 38);
-  ctx.quadraticCurveTo(qx + 22, qy + 32, qx + 40, qy + 5);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Inkpot base
-  ctx.fillStyle = '#0F172A';
-  ctx.fillRect(qx - 2, qy + 52, 24, 16);
-  ctx.fillRect(qx + 3, qy + 47, 14, 5);
-  ctx.restore();
-
-  // 9. Signatures Footer
-  const footerY = 1260;
-
-  // President Signature
-  ctx.textAlign = 'center';
-  if (data.presidentSignatureImg) {
-    try {
-      const presImg = await loadImage(data.presidentSignatureImg);
-      ctx.drawImage(presImg, 170, footerY - 75, 160, 60);
-    } catch (err) {
-      console.warn("Could not load president signature image:", err);
-    }
-  }
-
-  ctx.beginPath();
-  ctx.moveTo(120, footerY - 10);
-  ctx.lineTo(380, footerY - 10);
-  ctx.strokeStyle = '#0F172A';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.font = `bold 24px ${fontFam}`;
-  ctx.fillStyle = '#0F172A';
-  ctx.fillText(data.presidentName || 'সভাপতি', 250, footerY + 25);
-  ctx.font = `18px ${fontFam}`;
-  ctx.fillStyle = '#64748B';
-  ctx.fillText(data.institutionName || 'বর্ণমালা স্কুল অ্যান্ড কলেজ', 250, footerY + 55);
-
-  // Principal Signature
-  if (data.principalSignatureImg) {
-    try {
-      const princImg = await loadImage(data.principalSignatureImg);
-      ctx.drawImage(princImg, width - 330, footerY - 75, 160, 60);
-    } catch (err) {
-      console.warn("Could not load principal signature image:", err);
-    }
-  }
-
-  ctx.beginPath();
-  ctx.moveTo(width - 380, footerY - 10);
-  ctx.lineTo(width - 120, footerY - 10);
-  ctx.stroke();
-  ctx.font = `bold 24px ${fontFam}`;
-  ctx.fillStyle = '#0F172A';
-  ctx.fillText(data.principalName || 'অধ্যক্ষ', width - 250, footerY + 25);
-  ctx.font = `18px ${fontFam}`;
-  ctx.fillStyle = '#64748B';
-  ctx.fillText(data.institutionName || 'বর্ণমালা স্কুল অ্যান্ড কলেজ', width - 250, footerY + 55);
-
-  // Center Footer: Trophy Laurel Emblem & Verification QR Code
-  try {
-    const qrDataUrl = await generateCertificateQRDataUrl(data, 240);
-    if (qrDataUrl) {
-      const qrImg = await loadImage(qrDataUrl);
-      const qrX = 600 - 50;
-      const qrY = footerY - 75;
-      
-      // QR Border Frame Box
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(qrX - 4, qrY - 4, 108, 108);
-      ctx.strokeStyle = '#0F172A';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(qrX - 4, qrY - 4, 108, 108);
-
-      // Draw QR Code Image
-      ctx.drawImage(qrImg, qrX, qrY, 100, 100);
-
-      // Label under QR Code
-      ctx.textAlign = 'center';
-      ctx.font = `bold 14px ${fontFamSans}`;
       ctx.fillStyle = '#0F172A';
-      ctx.fillText('QR সত্যতা যাচাই', 600, footerY + 45);
-    }
-  } catch (qrErr) {
-    console.warn("Failed to draw QR code on canvas:", qrErr);
-  }
+      ctx.textAlign = 'center';
 
-  // Convert to Blob & Download
-  canvas.toBlob((blob) => {
-    if (!blob) return;
+      // 1. Institution Logo (Top Left)
+      const logoSource = data.institutionLogoImg || BORNOMALA_LOGO_DATA_URL;
+      try {
+        const logoImg = await loadImage(logoSource);
+        ctx.drawImage(logoImg, 100, 55, 150, 150);
+      } catch {
+        await drawDefaultLogoEmblem(ctx, 100, 55);
+      }
+
+      // 2. Institution Name & Motto (Top Right Column)
+      ctx.fillStyle = '#0F172A';
+      ctx.textAlign = 'right';
+      ctx.font = `bold 54px ${fontFam}`;
+      ctx.fillText('বর্ণমালা', width - 90, 105);
+
+      ctx.font = `bold 22px ${fontFamSans}`;
+      ctx.fillStyle = '#1E293B';
+      const instSub = data.institutionName?.includes('কিন্ডারগার্টেন')
+        ? 'কিন্ডারগার্টেন • আড়াল, কাপাসিয়া'
+        : 'স্কুল অ্যান্ড কলেজ';
+      ctx.fillText(instSub, width - 90, 138);
+
+      ctx.font = `italic 20px ${fontFam}`;
+      ctx.fillStyle = '#334155';
+      ctx.fillText(data.institutionMotto || 'শিক্ষাই আলো, শিক্ষাই ভবিষ্যৎ', width - 90, 168);
+
+      // Divider Line under Header
+      ctx.beginPath();
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 1;
+      ctx.moveTo(500, 182);
+      ctx.lineTo(width - 90, 182);
+      ctx.stroke();
+
+      // 3. Program Title & Ribbon Banner (Right Column)
+      ctx.fillStyle = '#0F172A';
+      ctx.textAlign = 'center';
+      const rightColCenterX = 820;
+
+      ctx.font = `bold 36px ${fontFam}`;
+      ctx.fillText(data.eventName || 'স্টার কুইজ প্রোগ্রাম', rightColCenterX, 235);
+
+      ctx.font = `bold 22px ${fontFamSans}`;
+      ctx.fillText('★ ★ ★  ২০২৪  ★ ★ ★', rightColCenterX, 265);
+
+      // Rank Swallowtail / Modern Pill / Minimalist Ribbon Box
+      const badgeText = data.groupOrSubject ? `${data.groupOrSubject} (${data.position || 'প্রথম স্থান'})` : 'চ্যাম্পিয়ন দল (প্রথম স্থান)';
+      if (tmpl === 'modern') {
+        ctx.fillStyle = '#4338CA';
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(rightColCenterX - 210, 290, 420, 48, 12);
+        } else {
+          ctx.rect(rightColCenterX - 210, 290, 420, 48);
+        }
+        ctx.fill();
+        ctx.strokeStyle = '#818CF8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `bold 24px ${fontFamSans}`;
+        ctx.fillText(badgeText, rightColCenterX, 323);
+      } else if (tmpl === 'minimalist') {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(rightColCenterX - 210, 290, 420, 46);
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(rightColCenterX - 210, 290, 420, 46);
+
+        ctx.fillStyle = '#0F172A';
+        ctx.font = `bold 24px ${fontFamSans}`;
+        ctx.fillText(badgeText, rightColCenterX, 322);
+      } else {
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(rightColCenterX - 210, 290, 420, 46);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `bold 24px ${fontFamSans}`;
+        ctx.fillText(badgeText, rightColCenterX, 322);
+      }
+
+      // Congratulation Header
+      ctx.fillStyle = '#0F172A';
+      ctx.font = `bold 34px ${fontFam}`;
+      ctx.fillText('অভিনন্দন!', rightColCenterX, 380);
+
+      // 4. Winner Sketch Photo (Left Column directly under Logo)
+      const imgToDraw = sketchImgUrl || data.sketchImage || data.originalImage;
+      if (imgToDraw) {
+        const photoX = 80;
+        const photoY = 240;
+        const photoW = 380;
+        const photoH = 500;
+
+        await drawSketch(ctx, imgToDraw, photoX, photoY, photoW, photoH);
+      }
+
+      // 5. Right Column Details Table
+      const tableX = 520;
+      let tableY = 440;
+      const lineSpacing = 65;
+
+      ctx.textAlign = 'left';
+      ctx.font = `bold 28px ${fontFam}`;
+
+      const fields = [
+        { label: 'নাম', val: data.name },
+        { label: 'শ্রেণি', val: data.className },
+        { label: 'রোল', val: data.roll },
+        { label: 'দল', val: data.groupOrSubject || 'চ্যাম্পিয়ন দল' },
+        { label: 'স্থান', val: data.position },
+      ];
+
+      fields.forEach(f => {
+        ctx.fillStyle = '#334155';
+        ctx.fillText(`${f.label}`, tableX, tableY);
+        ctx.fillStyle = '#0F172A';
+        ctx.fillText(`:  ${f.val}`, tableX + 150, tableY);
+
+        // Dotted underline
+        ctx.beginPath();
+        ctx.setLineDash([4, 6]);
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.moveTo(tableX, tableY + 12);
+        ctx.lineTo(width - 90, tableY + 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        tableY += lineSpacing;
+      });
+
+      // 6. Congratulatory Quotation Scroll Box (Attachment 2 Style Scalloped Frame)
+      const scrollY = 815;
+      const boxX = 80;
+      const boxW = width - 160;
+      const boxH = 110;
+      const notchR = 14;
+
+      ctx.save();
+      if (tmpl === 'modern') {
+        ctx.fillStyle = '#EEF2FF';
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(boxX, scrollY, boxW, boxH, 16);
+        } else {
+          ctx.rect(boxX, scrollY, boxW, boxH);
+        }
+        ctx.fill();
+        ctx.strokeStyle = '#C7D2FE';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else if (tmpl === 'minimalist') {
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillRect(boxX, scrollY, boxW, boxH);
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(boxX, scrollY, boxW, boxH);
+      } else {
+        // Draw scalloped corner path for classical
+        ctx.beginPath();
+        ctx.moveTo(boxX + notchR, scrollY);
+        ctx.lineTo(boxX + boxW - notchR, scrollY);
+        ctx.arc(boxX + boxW, scrollY, notchR, Math.PI, Math.PI / 2, true);
+        ctx.lineTo(boxX + boxW, scrollY + boxH - notchR);
+        ctx.arc(boxX + boxW, scrollY + boxH, notchR, 3 * Math.PI / 2, Math.PI, true);
+        ctx.lineTo(boxX + notchR, scrollY + boxH);
+        ctx.arc(boxX, scrollY + boxH, notchR, 0, 3 * Math.PI / 2, true);
+        ctx.lineTo(boxX, scrollY + notchR);
+        ctx.arc(boxX, scrollY, notchR, Math.PI / 2, 0, true);
+        ctx.closePath();
+
+        ctx.fillStyle = '#FAF8F5';
+        ctx.fill();
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+
+      // Multi-line centered text
+      ctx.textAlign = 'center';
+      ctx.font = `bold 24px ${fontFam}`;
+      ctx.fillStyle = '#0F172A';
+
+      const noteStr = data.congratulationNote || 'তোমার এই অর্জন অব্যাহত থাকুক, এই কামনায় রইলো অনেক শুভেচ্ছা ও ভালোবাসা।';
+      if (noteStr.includes(',')) {
+        const parts = noteStr.split(',');
+        ctx.fillText(`${parts[0].trim()},`, boxX + boxW / 2 - 20, scrollY + 45);
+        ctx.fillText(`${parts.slice(1).join(',').trim()}`, boxX + boxW / 2 - 20, scrollY + 80);
+      } else {
+        ctx.fillText(noteStr, boxX + boxW / 2 - 20, scrollY + 62);
+      }
+
+      // Draw Feather Quill & Inkwell illustration on right
+      const qx = boxX + boxW - 85;
+      const qy = scrollY + 25;
+
+      ctx.beginPath();
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 2.5;
+      ctx.moveTo(qx + 40, qy + 5);
+      ctx.quadraticCurveTo(qx + 25, qy + 30, qx + 10, qy + 52);
+      ctx.stroke();
+
+      // Feather Vanes
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+      ctx.moveTo(qx + 40, qy + 5);
+      ctx.quadraticCurveTo(qx + 20, qy + 12, qx + 5, qy + 38);
+      ctx.quadraticCurveTo(qx + 22, qy + 32, qx + 40, qy + 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inkpot base
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(qx - 2, qy + 52, 24, 16);
+      ctx.fillRect(qx + 3, qy + 47, 14, 5);
+      ctx.restore();
+
+      // 9. Signatures Footer
+      const footerY = 1260;
+
+      // President Signature
+      ctx.textAlign = 'center';
+      if (data.presidentSignatureImg) {
+        try {
+          const presImg = await loadImage(data.presidentSignatureImg);
+          ctx.drawImage(presImg, 170, footerY - 75, 160, 60);
+        } catch (err) {
+          console.warn("Could not load president signature image:", err);
+        }
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(120, footerY - 10);
+      ctx.lineTo(380, footerY - 10);
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = `bold 24px ${fontFam}`;
+      ctx.fillStyle = '#0F172A';
+      ctx.fillText(data.presidentName || 'সভাপতি', 250, footerY + 25);
+      ctx.font = `18px ${fontFam}`;
+      ctx.fillStyle = '#64748B';
+      ctx.fillText(data.institutionName || 'বর্ণমালা স্কুল অ্যান্ড কলেজ', 250, footerY + 55);
+
+      // Principal Signature
+      if (data.principalSignatureImg) {
+        try {
+          const princImg = await loadImage(data.principalSignatureImg);
+          ctx.drawImage(princImg, width - 330, footerY - 75, 160, 60);
+        } catch (err) {
+          console.warn("Could not load principal signature image:", err);
+        }
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(width - 380, footerY - 10);
+      ctx.lineTo(width - 120, footerY - 10);
+      ctx.stroke();
+      ctx.font = `bold 24px ${fontFam}`;
+      ctx.fillStyle = '#0F172A';
+      ctx.fillText(data.principalName || 'অধ্যক্ষ', width - 250, footerY + 25);
+      ctx.font = `18px ${fontFam}`;
+      ctx.fillStyle = '#64748B';
+      ctx.fillText(data.institutionName || 'বর্ণমালা স্কুল অ্যান্ড কলেজ', width - 250, footerY + 55);
+
+      // Center Footer: Trophy Laurel Emblem & Verification QR Code
+      try {
+        const qrDataUrl = await generateCertificateQRDataUrl(data, 240);
+        if (qrDataUrl) {
+          const qrImg = await loadImage(qrDataUrl);
+          const qrX = 600 - 50;
+          const qrY = footerY - 75;
+          
+          // QR Border Frame Box
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(qrX - 4, qrY - 4, 108, 108);
+          ctx.strokeStyle = '#0F172A';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(qrX - 4, qrY - 4, 108, 108);
+
+          // Draw QR Code Image
+          ctx.drawImage(qrImg, qrX, qrY, 100, 100);
+
+          // Label under QR Code
+          ctx.textAlign = 'center';
+          ctx.font = `bold 14px ${fontFamSans}`;
+          ctx.fillStyle = '#0F172A';
+          ctx.fillText('QR সত্যতা যাচাই', 600, footerY + 45);
+        }
+      } catch (qrErr) {
+        console.warn("Failed to draw QR code on canvas:", qrErr);
+      }
+
+      // Convert to Blob
+      canvas.toBlob((blob) => {
+        if (blob) {
+          resolve(blob);
+        } else {
+          reject(new Error('Canvas toBlob generated null'));
+        }
+      }, 'image/png');
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+export async function downloadCertificatePNG(data: WinnerData, sketchImgUrl?: string) {
+  try {
+    const blob = await getCertificatePNGBlob(data, sketchImgUrl);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `Certificate_${data.name.replace(/\s+/g, '_')}_${data.position}.png`;
     a.click();
     URL.revokeObjectURL(url);
-  }, 'image/png');
+  } catch (err) {
+    console.error("Failed to download certificate PNG:", err);
+  }
 }
 
 async function drawDefaultLogoEmblem(ctx: CanvasRenderingContext2D, x: number, y: number) {

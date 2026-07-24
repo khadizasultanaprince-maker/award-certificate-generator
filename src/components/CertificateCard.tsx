@@ -3,6 +3,7 @@ import { WinnerData } from '../types';
 import { Award, Sparkles, Download, Share2, Heart, Printer, BookOpen, Layers, QrCode, CheckCircle2, ShieldCheck, X } from 'lucide-react';
 import { generateCertificateQRDataUrl, getCertificateVerificationUrl } from '../utils/qrCode';
 import { BORNOMALA_LOGO_DATA_URL } from '../assets/bornomalaLogo';
+import { PrintPreviewModal } from './PrintPreviewModal';
 
 interface CertificateCardProps {
   data: WinnerData;
@@ -25,6 +26,7 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
   const [viewMode, setViewMode] = useState<'book' | 'flat'>('book');
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [showVerifyModal, setShowVerifyModal] = useState<boolean>(false);
+  const [showPrintPreview, setShowPrintPreview] = useState<boolean>(false);
   const displayImage = sketchImageUrl || data.sketchImage || data.originalImage;
   const verificationUrl = getCertificateVerificationUrl(data);
 
@@ -95,10 +97,30 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
           <div
             ref={cardRef}
             id={`certificate-${data.id || 'preview'}`}
-            className={`relative flex-1 bg-[#FCFAF7] text-slate-900 p-3 sm:p-7 select-none overflow-hidden transition-all duration-300 certificate-canvas-page ${
+            className={`relative flex-1 ${
+              data.paperTexture === 'parchment'
+                ? 'bg-[#F9F3EB]'
+                : data.paperTexture === 'offwhite'
+                ? 'bg-[#FAF8F5]'
+                : data.paperTexture === 'grain'
+                ? 'bg-[#F5F5F0]'
+                : data.paperTexture === 'smooth'
+                ? 'bg-white'
+                : data.templateStyle === 'modern'
+                ? 'bg-slate-50'
+                : data.templateStyle === 'minimalist'
+                ? 'bg-white'
+                : 'bg-[#FCFAF7]'
+            } ${
+              data.templateStyle === 'modern'
+                ? 'border-[3px] border-indigo-900 shadow-2xl rounded-lg'
+                : data.templateStyle === 'minimalist'
+                ? 'border border-slate-400 shadow-lg rounded-sm'
+                : 'border-[3px] border-slate-900 shadow-2xl rounded-sm'
+            } text-slate-900 p-3 sm:p-7 select-none overflow-hidden transition-all duration-300 certificate-canvas-page ${
               viewMode === 'book'
                 ? 'shadow-[inset_28px_0_35px_-18px_rgba(0,0,0,0.3)] border-l border-stone-300'
-                : 'shadow-2xl rounded-sm border-[3px] border-slate-900'
+                : ''
             }`}
             style={{
               fontFamily:
@@ -109,31 +131,84 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
                   : "'Tiro Bangla', 'Noto Serif Bengali', serif",
             }}
           >
-        {/* Inner Double Line Vintage Border */}
-        <div className="relative border-2 border-slate-900 p-3 sm:p-5 h-full bg-[#FCFAF7]">
-          <div className="absolute inset-1 border border-slate-400 pointer-events-none"></div>
+        {/* Inner Border Frame */}
+        <div className={`relative p-3 sm:p-5 h-full ${
+          data.templateStyle === 'modern'
+            ? 'border-2 border-indigo-600/80 bg-gradient-to-b from-indigo-50/40 via-white to-slate-50 rounded-md'
+            : data.templateStyle === 'minimalist'
+            ? 'border border-slate-300 bg-white'
+            : 'border-2 border-slate-900'
+        } ${
+          data.paperTexture === 'parchment'
+            ? 'bg-[#F9F3EB]/90'
+            : data.paperTexture === 'offwhite'
+            ? 'bg-[#FAF8F5]/90'
+            : data.paperTexture === 'grain'
+            ? 'bg-[#F5F5F0]/90'
+            : data.paperTexture === 'smooth'
+            ? 'bg-white'
+            : 'bg-[#FCFAF7]'
+        }`}>
+          {/* Paper Texture Overlay Layer */}
+          {data.paperTexture === 'parchment' && (
+            <div className="absolute inset-0 pointer-events-none opacity-25 bg-[radial-gradient(#b4916c_1px,transparent_1px)] [background-size:12px_12px] mix-blend-multiply rounded-xs"></div>
+          )}
+          {data.paperTexture === 'grain' && (
+            <div className="absolute inset-0 pointer-events-none opacity-30 bg-[radial-gradient(#475569_1px,transparent_1px)] [background-size:8px_8px] mix-blend-overlay rounded-xs"></div>
+          )}
+          {data.paperTexture === 'offwhite' && (
+            <div className="absolute inset-0 pointer-events-none opacity-20 bg-[linear-gradient(to_right,#8080800d_1px,transparent_1px),linear-gradient(to_bottom,#8080800d_1px,transparent_1px)] bg-[size:14px_14px] rounded-xs"></div>
+          )}
 
-          {/* Ornate Corner Flourishes */}
-          <div className="absolute top-0 left-0 w-8 h-8 sm:w-12 sm:h-12 border-t-2 border-l-2 border-slate-900 flex items-start justify-start p-1 pointer-events-none">
-            <svg viewBox="0 0 100 100" className="w-5 h-5 text-slate-900 fill-current">
-              <path d="M0,0 L40,0 C30,10 20,20 10,40 L0,0 Z M10,10 Q30,10 50,30 Q10,50 10,10 Z" />
-            </svg>
-          </div>
-          <div className="absolute top-0 right-0 w-8 h-8 sm:w-12 sm:h-12 border-t-2 border-r-2 border-slate-900 flex items-start justify-end p-1 pointer-events-none">
-            <svg viewBox="0 0 100 100" className="w-5 h-5 text-slate-900 fill-current transform scale-x-[-1]">
-              <path d="M0,0 L40,0 C30,10 20,20 10,40 L0,0 Z M10,10 Q30,10 50,30 Q10,50 10,10 Z" />
-            </svg>
-          </div>
-          <div className="absolute bottom-0 left-0 w-8 h-8 sm:w-12 sm:h-12 border-b-2 border-l-2 border-slate-900 flex items-end justify-start p-1 pointer-events-none">
-            <svg viewBox="0 0 100 100" className="w-5 h-5 text-slate-900 fill-current transform scale-y-[-1]">
-              <path d="M0,0 L40,0 C30,10 20,20 10,40 L0,0 Z M10,10 Q30,10 50,30 Q10,50 10,10 Z" />
-            </svg>
-          </div>
-          <div className="absolute bottom-0 right-0 w-8 h-8 sm:w-12 sm:h-12 border-b-2 border-r-2 border-slate-900 flex items-end justify-end p-1 pointer-events-none">
-            <svg viewBox="0 0 100 100" className="w-5 h-5 text-slate-900 fill-current transform rotate-180">
-              <path d="M0,0 L40,0 C30,10 20,20 10,40 L0,0 Z M10,10 Q30,10 50,30 Q10,50 10,10 Z" />
-            </svg>
-          </div>
+          {(!data.templateStyle || data.templateStyle === 'classical') && (
+            <div className="absolute inset-1 border border-slate-400 pointer-events-none"></div>
+          )}
+          {data.templateStyle === 'modern' && (
+            <div className="absolute inset-1 border border-indigo-300/50 pointer-events-none rounded-sm"></div>
+          )}
+
+          {/* Corner Flourishes */}
+          {(!data.templateStyle || data.templateStyle === 'classical') && (
+            <>
+              <div className="absolute top-0 left-0 w-8 h-8 sm:w-12 sm:h-12 border-t-2 border-l-2 border-slate-900 flex items-start justify-start p-1 pointer-events-none">
+                <svg viewBox="0 0 100 100" className="w-5 h-5 text-slate-900 fill-current">
+                  <path d="M0,0 L40,0 C30,10 20,20 10,40 L0,0 Z M10,10 Q30,10 50,30 Q10,50 10,10 Z" />
+                </svg>
+              </div>
+              <div className="absolute top-0 right-0 w-8 h-8 sm:w-12 sm:h-12 border-t-2 border-r-2 border-slate-900 flex items-start justify-end p-1 pointer-events-none">
+                <svg viewBox="0 0 100 100" className="w-5 h-5 text-slate-900 fill-current transform scale-x-[-1]">
+                  <path d="M0,0 L40,0 C30,10 20,20 10,40 L0,0 Z M10,10 Q30,10 50,30 Q10,50 10,10 Z" />
+                </svg>
+              </div>
+              <div className="absolute bottom-0 left-0 w-8 h-8 sm:w-12 sm:h-12 border-b-2 border-l-2 border-slate-900 flex items-end justify-start p-1 pointer-events-none">
+                <svg viewBox="0 0 100 100" className="w-5 h-5 text-slate-900 fill-current transform scale-y-[-1]">
+                  <path d="M0,0 L40,0 C30,10 20,20 10,40 L0,0 Z M10,10 Q30,10 50,30 Q10,50 10,10 Z" />
+                </svg>
+              </div>
+              <div className="absolute bottom-0 right-0 w-8 h-8 sm:w-12 sm:h-12 border-b-2 border-r-2 border-slate-900 flex items-end justify-end p-1 pointer-events-none">
+                <svg viewBox="0 0 100 100" className="w-5 h-5 text-slate-900 fill-current transform rotate-180">
+                  <path d="M0,0 L40,0 C30,10 20,20 10,40 L0,0 Z M10,10 Q30,10 50,30 Q10,50 10,10 Z" />
+                </svg>
+              </div>
+            </>
+          )}
+
+          {data.templateStyle === 'modern' && (
+            <>
+              <div className="absolute top-1 left-1 w-6 h-6 border-t-2 border-l-2 border-indigo-600 pointer-events-none flex items-center justify-center">
+                <span className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></span>
+              </div>
+              <div className="absolute top-1 right-1 w-6 h-6 border-t-2 border-r-2 border-indigo-600 pointer-events-none flex items-center justify-center">
+                <span className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></span>
+              </div>
+              <div className="absolute bottom-1 left-1 w-6 h-6 border-b-2 border-l-2 border-indigo-600 pointer-events-none flex items-center justify-center">
+                <span className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></span>
+              </div>
+              <div className="absolute bottom-1 right-1 w-6 h-6 border-b-2 border-r-2 border-indigo-600 pointer-events-none flex items-center justify-center">
+                <span className="w-1.5 h-1.5 bg-indigo-600 rounded-full"></span>
+              </div>
+            </>
+          )}
 
           {/* MAIN UPPER LAYOUT GRID (2 Columns: Left=Logo+Portrait, Right=Institution+Event+Info) */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-6 items-start my-2">
@@ -207,12 +282,22 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
                   <span>★</span>
                 </div>
 
-                {/* Position Black Swallowtail Ribbon Banner */}
+                {/* Position Ribbon Banner */}
                 <div className="inline-flex items-center justify-center my-1.5">
-                  <div className="relative bg-slate-900 text-white font-extrabold text-xs sm:text-sm px-6 sm:px-8 py-1 shadow-md tracking-wider flex items-center justify-center gap-2">
-                    <span className="absolute -left-3 top-0 bottom-0 w-3 bg-slate-900 [clip-path:polygon(100%_0,0_50%,100%_100%)]"></span>
+                  <div className={`relative text-xs sm:text-sm px-6 sm:px-8 py-1 tracking-wider flex items-center justify-center gap-2 ${
+                    data.templateStyle === 'modern'
+                      ? 'bg-gradient-to-r from-indigo-800 via-indigo-600 to-indigo-800 text-white font-black shadow-md rounded-full border border-indigo-400/30'
+                      : data.templateStyle === 'minimalist'
+                      ? 'bg-white text-slate-900 font-extrabold border-2 border-slate-900 rounded-sm'
+                      : 'bg-slate-900 text-white font-extrabold shadow-md'
+                  }`}>
+                    {(!data.templateStyle || data.templateStyle === 'classical') && (
+                      <>
+                        <span className="absolute -left-3 top-0 bottom-0 w-3 bg-slate-900 [clip-path:polygon(100%_0,0_50%,100%_100%)]"></span>
+                        <span className="absolute -right-3 top-0 bottom-0 w-3 bg-slate-900 [clip-path:polygon(0_0,100%_50%,0_100%)]"></span>
+                      </>
+                    )}
                     <span>{data.groupOrSubject ? `${data.groupOrSubject} (${data.position})` : `চ্যাম্পিয়ন দল (প্রথম স্থান)`}</span>
-                    <span className="absolute -right-3 top-0 bottom-0 w-3 bg-slate-900 [clip-path:polygon(0_0,100%_50%,0_100%)]"></span>
                   </div>
                 </div>
 
@@ -250,26 +335,34 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
             </div>
           </div>
 
-          {/* CONGRATULATORY MESSAGE BOX WITH INK & FEATHER QUILL (Box 3 - Classic Scalloped Corner Frame) */}
-          <div className="relative my-3 sm:my-4 p-3 sm:p-4 bg-[#FAF8F5] flex items-center justify-between gap-3 shadow-2xs min-h-[80px]">
+          {/* CONGRATULATORY MESSAGE BOX WITH INK & FEATHER QUILL */}
+          <div className={`relative my-3 sm:my-4 p-3 sm:p-4 flex items-center justify-between gap-3 shadow-2xs min-h-[80px] ${
+            data.templateStyle === 'modern'
+              ? 'bg-indigo-50/80 border-2 border-indigo-200/80 rounded-xl'
+              : data.templateStyle === 'minimalist'
+              ? 'bg-slate-50/90 border border-slate-200 rounded-lg'
+              : 'bg-[#FAF8F5]'
+          }`}>
             {/* SVG Inward Scalloped / Bracketed Corner Frame */}
-            <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 80" preserveAspectRatio="none">
-              <path
-                d="M 16 2 
-                   H 384 
-                   A 12 12 0 0 0 398 16 
-                   V 64 
-                   A 12 12 0 0 0 384 78 
-                   H 16 
-                   A 12 12 0 0 0 2 64 
-                   V 16 
-                   A 12 12 0 0 0 16 2 Z"
-                fill="none"
-                stroke="#0F172A"
-                strokeWidth="1.5"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
+            {(!data.templateStyle || data.templateStyle === 'classical') && (
+              <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 80" preserveAspectRatio="none">
+                <path
+                  d="M 16 2 
+                     H 384 
+                     A 12 12 0 0 0 398 16 
+                     V 64 
+                     A 12 12 0 0 0 384 78 
+                     H 16 
+                     A 12 12 0 0 0 2 64 
+                     V 16 
+                     A 12 12 0 0 0 16 2 Z"
+                  fill="none"
+                  stroke="#0F172A"
+                  strokeWidth="1.5"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+            )}
 
             {/* Centered Congratulatory Note */}
             <div className="relative z-10 flex-1 text-center px-2">
@@ -405,11 +498,11 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
           </button>
         )}
         <button
-          onClick={() => window.print()}
+          onClick={() => setShowPrintPreview(true)}
           className="flex items-center gap-1.5 px-4 py-2 bg-stone-200 hover:bg-stone-300 text-slate-800 rounded-lg text-sm font-bold transition-all cursor-pointer"
         >
           <Printer className="w-4 h-4" />
-          <span>প্রিন্ট করুন</span>
+          <span>প্রিন্ট প্রিভিউ ও প্রিন্ট</span>
         </button>
         {onShare && (
           <button
@@ -512,6 +605,17 @@ export const CertificateCard: React.FC<CertificateCardProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* DEDICATED PRINT PREVIEW MODAL */}
+      {showPrintPreview && (
+        <PrintPreviewModal
+          data={data}
+          sketchImageUrl={sketchImageUrl}
+          qrDataUrl={qrDataUrl}
+          onClose={() => setShowPrintPreview(false)}
+          onDownloadPNG={onDownload}
+        />
       )}
     </div>
   );
